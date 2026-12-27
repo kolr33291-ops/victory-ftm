@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#08124a" />
+  <title>Victory FTM — Prime Fantasy Teams &amp; Matchday Lineups</title>
+  <meta name="description" content="Victory FTM delivers expert fantasy football teams as HD screenshots. Browse free previews or unlock Prime H2H, Small League, and Grand League lineups via UPI QR." />
+  <link rel="icon" type="image/png" href="./assets/logo-192.png" />
+  <link rel="apple-touch-icon" href="./assets/logo-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brand-link" aria-label="Victory FTM Home">
+        <span class="brand-logo-wrap">
+          <img src="./assets/logo-256.png" alt="Victory FTM Logo" class="brand-logo" width="44" height="44" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">VICTORY <span class="accent-red">FTM</span></span>
+          <span class="brand-sub">ESTD 2010 &bull; FANTASY TEAMS</span>
+        </span>
+      </a>
+
+      <nav class="header-actions" aria-label="Primary actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="nav-unlocked-btn" title="View your unlocked teams">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <span class="hide-xs">My Teams</span>
+          <span class="count-pill" id="unlocked-count">0</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="theme-toggle-btn" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg id="theme-icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" class="btn btn-admin btn-sm" id="open-admin-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Admin</span>
+          <span class="badge-dot hidden" id="pending-dot" aria-label="Pending requests"></span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Announcement Strip -->
+  <div class="notice-bar" id="notice-bar">
+    <div class="container notice-inner">
+      <span class="notice-label">MATCHDAY</span>
+      <p class="notice-text" id="notice-text">New Prime Football Team Screenshots uploaded 30 mins before kickoff. Instant QR payment &amp; verification.</p>
+    </div>
+  </div>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">Official Matchday Team Hub &bull; ESTD 2010</p>
+          <h1 class="hero-title">Victory FTM <span class="hero-title-accent">Prime Teams</span></h1>
+          <p class="hero-desc" id="hero-tagline">Verified fantasy football lineup screenshots for H2H, Small League, and Grand League contests. Preview free teams or unlock Prime match screenshots directly via UPI QR.</p>
+          <div class="hero-cta-row">
+            <a href="#teams-section" class="btn btn-primary btn-lg" id="cta-browse-teams">
+              Browse Team Screenshots
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <button type="button" class="btn btn-hero-outline btn-lg" id="cta-prime-pass">
+              Prime Pass &bull; <span id="hero-pass-price">&#8377;299</span>
+            </button>
+          </div>
+          <div class="hero-stats" aria-label="Platform highlights">
+            <div class="stat-item">
+              <strong id="stat-total-teams">6</strong>
+              <span>Live Teams</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-item">
+              <strong id="stat-prime-teams">4</strong>
+              <span>Prime Screenshots</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-item">
+              <strong id="stat-min-price">&#8377;49</strong>
+              <span>Starting Price</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-crest-col">
+          <div class="crest-card">
+            <div class="crest-image-box">
+              <img src="./assets/logo-512.png" alt="Victory FTM Official Crest" class="crest-img" width="220" height="220" />
+            </div>
+            <div class="crest-meta">
+              <div>
+                <span class="crest-kicker">Instant Payment</span>
+                <strong class="crest-value">PhonePe &bull; GPay &bull; Paytm</strong>
+              </div>
+              <span class="crest-tag">UPI QR</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Strip -->
+    <section class="steps-strip" aria-label="How unlocking works">
+      <div class="container steps-grid">
+        <div class="step-item">
+          <span class="step-num">01</span>
+          <div>
+            <h3>Pick Your Match</h3>
+            <p>Choose a Prime H2H, Small League, or Grand League screenshot.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">02</span>
+          <div>
+            <h3>Scan Owner UPI QR</h3>
+            <p>Pay the listed match price via any UPI app and note the UTR.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">03</span>
+          <div>
+            <h3>Submit Proof &amp; Unlock</h3>
+            <p>Upload payment proof or ping WhatsApp to unlock the HD screenshot.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teams Listing Section -->
+    <section class="teams-section" id="teams-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Matchday Team Screenshots</h2>
+            <p class="section-sub">Click free teams to zoom in HD, or unlock Prime blurred screenshots.</p>
+          </div>
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="search-input" class="search-input" placeholder="Search match or league..." aria-label="Search matches" />
+          </div>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Filter teams">
+          <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true" id="tab-all">All Teams</button>
+          <button type="button" class="filter-tab" data-filter="prime" role="tab" aria-selected="false" id="tab-prime">Prime Only</button>
+          <button type="button" class="filter-tab" data-filter="free" role="tab" aria-selected="false" id="tab-free">Free Preview</button>
+          <button type="button" class="filter-tab" data-filter="Football" role="tab" aria-selected="false" id="tab-football">Football</button>
+          <button type="button" class="filter-tab" data-filter="Cricket" role="tab" aria-selected="false" id="tab-cricket">Cricket</button>
+          <button type="button" class="filter-tab" data-filter="unlocked" role="tab" aria-selected="false" id="tab-unlocked">Unlocked</button>
+        </div>
+
+        <div class="teams-grid" id="teams-grid" aria-live="polite">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div class="empty-state hidden" id="empty-state">
+          <p class="empty-title">No teams match your filter</p>
+          <p class="empty-sub">Try clearing your search or switch to All Teams.</p>
+          <button type="button" class="btn btn-outline btn-sm" id="reset-filters-btn">Show All Teams</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prime Season Pass Banner -->
+    <section class="pass-section">
+      <div class="container">
+        <div class="pass-card">
+          <div class="pass-info">
+            <span class="pass-badge">PRIME MEMBERSHIP</span>
+            <h2 id="pass-title">Victory FTM Weekly Prime Pass</h2>
+            <p id="pass-desc">Get all upcoming Prime football &amp; cricket screenshot teams for 7 days at one fixed price. Customize price &amp; QR anytime from the Admin Panel.</p>
+            <div class="pass-perks">
+              <span>&#10003; All H2H &amp; Small League screenshots</span>
+              <span>&#10003; Grand League Captain/VC combinations</span>
+              <span>&#10003; Direct WhatsApp / Telegram support</span>
+            </div>
+          </div>
+          <div class="pass-action">
+            <div class="pass-price-wrap">
+              <span class="pass-price-label">Pass Price</span>
+              <strong class="pass-price" id="pass-price-display">&#8377;299</strong>
+            </div>
+            <button type="button" class="btn btn-primary btn-lg" id="buy-pass-btn">Pay via UPI QR</button>
+            <div class="pass-socials" id="pass-socials">
+              <a href="#" target="_blank" rel="noopener noreferrer" class="social-link" id="hero-whatsapp-link">WhatsApp Support</a>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="social-link" id="hero-telegram-link">Telegram Channel</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/logo-192.png" alt="Victory FTM" class="footer-logo" width="38" height="38" />
+        <div>
+          <strong>Victory FTM</strong>
+          <p>Fantasy Team Screenshots &bull; ESTD 2010</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="#" target="_blank" rel="noopener noreferrer" id="footer-whatsapp-link">WhatsApp</a>
+        <a href="#" target="_blank" rel="noopener noreferrer" id="footer-telegram-link">Telegram</a>
+        <button type="button" class="footer-link-btn" id="footer-admin-btn">Owner Admin</button>
+      </div>
+    </div>
+    <div class="container footer-disclaimer">
+      <p><strong>Disclaimer:</strong> Fantasy sports involve financial risk and may be addictive. Victory FTM shares team analysis screenshots for informational and entertainment purposes only with no guarantee of winnings. Please play responsibly (18+).</p>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- MODAL 1: Screenshot Lightbox -->
+  <div class="modal-backdrop hidden" id="lightbox-modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="lightbox-title">Match Team Screenshot</h3>
+          <p class="modal-sub" id="lightbox-meta"></p>
+        </div>
+        <button type="button" class="icon-close" data-close="lightbox-modal" aria-label="Close preview">&times;</button>
+      </div>
+      <div class="modal-body lightbox-body">
+        <div class="lightbox-frame">
+          <img id="lightbox-img" src="" alt="Fantasy team screenshot" />
+          <div class="lightbox-watermark">VICTORY FTM</div>
+        </div>
+        <p class="lightbox-note" id="lightbox-note"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" id="lightbox-download-btn">Save Screenshot</button>
+        <button type="button" class="btn btn-primary btn-sm" data-close="lightbox-modal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: UPI QR Payment & Unlock Request -->
+  <div class="modal-backdrop hidden" id="payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div>
+          <span class="pill-prime">PRIME UNLOCK</span>
+          <h3 id="payment-title">Pay via UPI QR</h3>
+          <p class="modal-sub" id="payment-match-meta"></p>
+        </div>
+        <button type="button" class="icon-close" data-close="payment-modal" aria-label="Close payment modal">&times;</button>
+      </div>
+      <div class="modal-body payment-grid">
+        <!-- Left: QR Code -->
+        <div class="qr-panel">
+          <div class="pay-amount-banner">
+            <span>Amount Payable</span>
+            <strong id="payment-amount">&#8377;99</strong>
+          </div>
+          <div class="qr-box">
+            <img id="payment-qr-img" src="" alt="UPI Payment QR Code" />
+          </div>
+          <p class="qr-payee" id="payment-payee-name">Victory FTM Official</p>
+          <div class="upi-copy-row">
+            <code id="payment-upi-id">victoryftm@upi</code>
+            <button type="button" class="btn btn-outline btn-xs" id="copy-upi-btn">Copy</button>
+          </div>
+          <a href="#" class="btn btn-primary btn-sm full-width" id="upi-intent-btn">Open in UPI App</a>
+          <p class="qr-hint" id="demo-qr-warning">Demo QR shown. Owner can upload their real PhonePe / GPay / Paytm QR inside Admin Panel.</p>
+        </div>
+
+        <!-- Right: Proof Form -->
+        <form class="proof-form" id="payment-proof-form">
+          <h4>Submit Payment Proof</h4>
+          <p class="form-hint">After paying via QR, enter your UTR / transaction number to request team unlock.</p>
+
+          <label class="field">
+            <span>Your Name *</span>
+            <input type="text" id="proof-name" required maxlength="60" placeholder="e.g. Rahul Sharma" />
+          </label>
+          <label class="field">
+            <span>WhatsApp / Telegram / Phone *</span>
+            <input type="text" id="proof-contact" required maxlength="40" placeholder="e.g. 9876543210 or @username" />
+          </label>
+          <label class="field">
+            <span>UTR / Reference Number *</span>
+            <input type="text" id="proof-utr" required maxlength="32" placeholder="12-digit UPI Ref / UTR ID" />
+          </label>
+          <label class="field">
+            <span>Payment Screenshot (Optional)</span>
+            <input type="file" id="proof-file" accept="image/*" class="file-input" />
+            <span class="file-status" id="proof-file-status">Attach screenshot for faster verification</span>
+          </label>
+
+          <button type="submit" class="btn btn-primary full-width" id="submit-proof-btn">Submit Unlock Request</button>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp full-width" id="send-whatsapp-proof-btn">Send Proof on WhatsApp</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Admin PIN Gate -->
+  <div class="modal-backdrop hidden" id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="modal modal-xs">
+      <div class="modal-header">
+        <div>
+          <h3 id="pin-modal-title">Owner Admin Login</h3>
+          <p class="modal-sub">Manage screenshots, QR code &amp; prices</p>
+        </div>
+        <button type="button" class="icon-close" data-close="pin-modal" aria-label="Close login">&times;</button>
+      </div>
+      <form class="modal-body" id="pin-form">
+        <div id="pin-login-fields">
+          <label class="field">
+            <span>Enter Admin PIN</span>
+            <input type="password" id="pin-input" inputmode="numeric" maxlength="10" placeholder="Enter PIN" autocomplete="off" />
+          </label>
+          <p class="form-hint" id="pin-helper-text">Default demo PIN: <strong>2026</strong> (you can change it in Settings).</p>
+        </div>
+        <div id="cloud-login-fields" class="hidden">
+          <label class="field">
+            <span>Owner Email</span>
+            <input type="email" id="cloud-login-email" placeholder="owner@email.com" autocomplete="email" />
+          </label>
+          <label class="field mt-sm">
+            <span>Owner Password</span>
+            <input type="password" id="cloud-login-pass" placeholder="Supabase Auth password" autocomplete="current-password" />
+          </label>
+          <p class="form-hint mt-sm">Connected to live Supabase backend. Only authorized admin accounts can edit teams or approve unlocks.</p>
+        </div>
+        <p class="form-error hidden" id="pin-error">Incorrect PIN. Please try again.</p>
+        <button type="submit" class="btn btn-primary full-width mt-sm" id="pin-submit-btn">Unlock Admin Panel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Full Admin Panel -->
+  <div class="modal-backdrop hidden" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal modal-xl">
+      <div class="modal-header admin-header">
+        <div class="admin-title-wrap">
+          <img src="./assets/logo-192.png" alt="Victory FTM" class="admin-logo" width="34" height="34" />
+          <div>
+            <h3 id="admin-modal-title">Victory FTM Admin Panel</h3>
+            <p class="modal-sub">Upload screenshots, adjust prices &amp; replace your UPI QR</p>
+          </div>
+        </div>
+        <div class="admin-head-actions">
+          <button type="button" class="btn btn-ghost btn-xs" id="admin-logout-btn">Lock</button>
+          <button type="button" class="icon-close" data-close="admin-modal" aria-label="Close admin panel">&times;</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button type="button" class="admin-tab active" data-admin-tab="teams" role="tab" aria-selected="true">Teams &amp; Prices</button>
+        <button type="button" class="admin-tab" data-admin-tab="payment" role="tab" aria-selected="false">QR &amp; Settings</button>
+        <button type="button" class="admin-tab" data-admin-tab="requests" role="tab" aria-selected="false">
+          Unlock Requests <span class="count-pill" id="admin-pending-count">0</span>
+        </button>
+        <button type="button" class="admin-tab" data-admin-tab="backup" role="tab" aria-selected="false">Live Guide &amp; Backup</button>
+      </div>
+
+      <div class="modal-body admin-body">
+        <!-- TAB: Teams & Prices -->
+        <section class="admin-pane" id="pane-teams">
+          <div class="admin-pane-grid">
+            <form class="admin-card" id="team-form">
+              <div class="card-head-row">
+                <h4 id="team-form-heading">Add New Team Screenshot</h4>
+                <button type="button" class="btn btn-ghost btn-xs hidden" id="cancel-edit-btn">Cancel Edit</button>
+              </div>
+              <input type="hidden" id="team-edit-id" value="" />
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Match Title *</span>
+                  <input type="text" id="team-match" required maxlength="60" placeholder="e.g. ARS vs CHE" />
+                </label>
+                <label class="field">
+                  <span>League / Series *</span>
+                  <input type="text" id="team-league" required maxlength="40" placeholder="e.g. Premier League" />
+                </label>
+              </div>
+
+              <div class="form-row-3">
+                <label class="field">
+                  <span>Sport</span>
+                  <select id="team-sport">
+                    <option value="Football">Football</option>
+                    <option value="Cricket">Cricket</option>
+                    <option value="Kabaddi">Kabaddi</option>
+                    <option value="Basketball">Basketball</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Contest</span>
+                  <select id="team-contest">
+                    <option value="H2H / SL">H2H / SL</option>
+                    <option value="Small League">Small League</option>
+                    <option value="Grand League">Grand League</option>
+                    <option value="Mega GL">Mega GL</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Access</span>
+                  <select id="team-tier">
+                    <option value="prime">Prime (Paid)</option>
+                    <option value="free">Free Preview</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Price (&#8377;)</span>
+                  <input type="number" id="team-price" min="0" max="99999" step="1" value="99" />
+                </label>
+                <label class="field">
+                  <span>Kickoff / Time Label</span>
+                  <input type="text" id="team-kickoff" maxlength="40" placeholder="e.g. Today, 8:30 PM IST" />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Short Note / C-VC Hint (Optional)</span>
+                <input type="text" id="team-note" maxlength="100" placeholder="e.g. Final lineup updated after toss / XI" />
+              </label>
+
+              <label class="field">
+                <span>Team Screenshot Image (JPG/PNG/WebP)</span>
+                <input type="file" id="team-image-input" accept="image/*" class="file-input" />
+                <span class="file-status" id="team-image-status">Upload real fantasy app screenshot (auto-compressed)</span>
+              </label>
+
+              <div class="upload-preview hidden" id="team-upload-preview-wrap">
+                <img id="team-upload-preview" src="" alt="Screenshot preview" />
+              </div>
+
+              <button type="submit" class="btn btn-primary full-width" id="save-team-btn">Publish Team Card</button>
+            </form>
+
+            <div class="admin-card">
+              <div class="card-head-row">
+                <h4>Manage Posted Teams &amp; Quick Price</h4>
+                <div class="bulk-price-box">
+                  <input type="number" id="bulk-price-input" min="1" max="99999" value="99" aria-label="Bulk Prime price" />
+                  <button type="button" class="btn btn-outline btn-xs" id="bulk-price-btn">Set All Prime &#8377;</button>
+                </div>
+              </div>
+              <div class="admin-list" id="admin-teams-list">
+                <!-- Rendered by app.js -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: QR & Settings -->
+        <section class="admin-pane hidden" id="pane-payment">
+          <div class="admin-pane-grid">
+            <div class="admin-card">
+              <h4>UPI Payment QR Code</h4>
+              <p class="form-hint">Upload your real PhonePe, Google Pay, Paytm, or BHIM QR image. Buyers see this immediately when unlocking a Prime team.</p>
+              <div class="admin-qr-preview">
+                <img id="admin-qr-img" src="" alt="Current UPI QR" />
+              </div>
+              <label class="field">
+                <span>Upload New QR Code Image</span>
+                <input type="file" id="admin-qr-input" accept="image/*" class="file-input" />
+              </label>
+              <button type="button" class="btn btn-ghost btn-xs hidden" id="clear-qr-btn">Revert to Demo QR</button>
+            </div>
+
+            <form class="admin-card" id="settings-form">
+              <h4>Pricing, Brand &amp; Contact Settings</h4>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>UPI ID</span>
+                  <input type="text" id="set-upi-id" maxlength="80" placeholder="yourname@okaxis" />
+                </label>
+                <label class="field">
+                  <span>Payee Display Name</span>
+                  <input type="text" id="set-payee-name" maxlength="60" placeholder="Victory FTM" />
+                </label>
+              </div>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Default Prime Team Price (&#8377;)</span>
+                  <input type="number" id="set-default-price" min="1" max="99999" />
+                </label>
+                <label class="field">
+                  <span>Weekly Prime Pass Price (&#8377;)</span>
+                  <input type="number" id="set-pass-price" min="1" max="99999" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Prime Pass Title</span>
+                <input type="text" id="set-pass-title" maxlength="60" />
+              </label>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>WhatsApp Number (with 91)</span>
+                  <input type="text" id="set-whatsapp" maxlength="16" placeholder="919876543210" />
+                </label>
+                <label class="field">
+                  <span>Telegram Link</span>
+                  <input type="url" id="set-telegram" maxlength="160" placeholder="https://t.me/victoryftm" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Top Notice / Announcement Text</span>
+                <input type="text" id="set-notice" maxlength="160" />
+              </label>
+              <label class="field">
+                <span>Change Admin PIN (4-10 digits)</span>
+                <input type="text" id="set-pin" maxlength="10" inputmode="numeric" placeholder="Leave blank to keep current" />
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Save Settings</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB: Unlock Requests -->
+        <section class="admin-pane hidden" id="pane-requests">
+          <div class="admin-card">
+            <div class="card-head-row">
+              <div>
+                <h4>Payment Proof &amp; Unlock Requests</h4>
+                <p class="form-hint">Approve a request to unlock the HD screenshot for that match on this browser/session.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs" id="clear-requests-btn">Clear History</button>
+            </div>
+            <div class="admin-list" id="admin-requests-list">
+              <!-- Rendered by app.js -->
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: Live Guide & Backup -->
+        <section class="admin-pane hidden" id="pane-backup">
+          <div class="admin-pane-grid">
+            <form class="admin-card" id="cloud-config-form">
+              <div class="card-head-row">
+                <h4>Real Cloud Backend (Supabase)</h4>
+                <span class="pill-pending" id="cloud-status-pill">LOCAL DEMO</span>
+              </div>
+              <p class="form-hint">Connect a free Supabase project so every buyer's phone sees your live Prime screenshots, QR code, prices &amp; approvals automatically (locked Prime images stay private on the server until approved).</p>
+              <label class="field">
+                <span>Supabase Project URL</span>
+                <input type="url" id="cloud-url-input" placeholder="https://xxxx.supabase.co" />
+              </label>
+              <label class="field">
+                <span>Supabase Anon Public Key</span>
+                <input type="text" id="cloud-key-input" placeholder="eyJhbGciOi..." />
+              </label>
+              <div class="backup-actions">
+                <button type="submit" class="btn btn-primary btn-sm" id="cloud-save-btn">Save &amp; Connect</button>
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="cloud-disconnect-btn">Disconnect</button>
+              </div>
+            </form>
+
+            <div class="admin-card guide-card">
+              <h4>How to Go Live with a Direct Link</h4>
+              <ol class="guide-list">
+                <li><strong>Run SQL Schema:</strong> Create a free project at <code>supabase.com</code> &rarr; SQL Editor &rarr; paste <code>supabase-setup.sql</code> &rarr; Run.</li>
+                <li><strong>Add Owner Login:</strong> Authentication &rarr; Users &rarr; Add your email/password &rarr; copy UUID into <code>public.admin_users</code>.</li>
+                <li><strong>Make It Permanent:</strong> Paste your Project URL &amp; anon key into <code>config.js</code>, then host the <code>victory-ftm</code> folder on <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong>, or <strong>Vercel</strong> for a permanent <code>https://...</code> link.</li>
+              </ol>
+              <div class="backup-actions mt-sm">
+                <button type="button" class="btn btn-outline btn-sm" id="export-data-btn">Export Backup (.json)</button>
+                <label class="btn btn-outline btn-sm file-label">
+                  Import Backup (.json)
+                  <input type="file" id="import-data-input" accept="application/json,.json" hidden />
+                </label>
+                <button type="button" class="btn btn-danger-outline btn-sm" id="reset-demo-btn">Reset Demo Data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./cloud.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
