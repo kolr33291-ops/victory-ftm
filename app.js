@@ -5,7 +5,7 @@
  const STORAGE_KEY = 'victory_ftm_state_v1';
  const UNLOCK_KEY = 'victory_ftm_unlocked_v1';
  const THEME_KEY = 'victory_ftm_theme_v1';
- const DEFAULT_PIN = '2026';
+ const DEFAULT_PIN = '5775';
 
  /* ---------- Utilities ---------- */
  const $ = (sel, root = document) => root.querySelector(sel);
