@@ -1724,7 +1724,6 @@ button, input, select, textarea {
   .modal-backdrop { padding: 8px; }
   .modal-header, .modal-body, .modal-footer { padding: 14px 16px; }
 }
-/* 3D Fantasy Card & VictoryFTM Watermark */
 .team-card, .card {
   border-radius: 20px !important;
   box-shadow: 0 18px 38px rgba(10, 25, 47, 0.25) !important;
