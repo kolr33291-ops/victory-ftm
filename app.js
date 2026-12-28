@@ -33,8 +33,8 @@
     }, 2800);
   };
 
-  /* Compress uploaded image to data URL so localStorage stays lightweight */
-  const compressImageFile = (file, maxW = 900, quality = 0.8) => new Promise((resolve, reject) => {
+    /* Convert uploaded screenshot into a 3D Studio Framed Card with Permanent VictoryFTM Watermark */
+  const compressImageFile = (file, maxW = 900, quality = 0.86) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read file'));
     reader.onload = () => {
@@ -42,19 +42,84 @@
       img.onerror = () => reject(new Error('Invalid image file'));
       img.onload = () => {
         const scale = Math.min(1, maxW / img.width);
+        const imgW = Math.round(img.width * scale);
+        const imgH = Math.round(img.height * scale);
+
+        const padX = Math.round(imgW * 0.14);
+        const padTop = Math.round(imgH * 0.08);
+        const padBot = Math.round(imgH * 0.07);
+        const cw = imgW + padX * 2;
+        const ch = imgH + padTop + padBot;
+
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = cw;
+        canvas.height = ch;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        // 1. 3D Stadium Radial Background
+        const bgGrad = ctx.createRadialGradient(cw / 2, ch / 2, imgW * 0.1, cw / 2, ch / 2, ch * 0.75);
+        bgGrad.addColorStop(0, '#14532d');
+        bgGrad.addColorStop(0.65, '#08124a');
+        bgGrad.addColorStop(1, '#040824');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // 2. Decorative 3D Grid Lines
+        ctx.strokeStyle = 'rgba(245, 185, 66, 0.12)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(14, 14, cw - 28, ch - 28);
+
+        // 3. 3D Floating Drop Shadow behind Screenshot
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 32;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 18;
+        ctx.fillStyle = '#0b2d1c';
+        ctx.fillRect(padX, padTop, imgW, imgH);
+        ctx.restore();
+
+        // 4. Draw Actual Screenshot
+        ctx.drawImage(img, padX, padTop, imgW, imgH);
+
+        // 5. Golden 3D Frame Border around Screenshot
+        ctx.strokeStyle = '#f5b942';
+        ctx.lineWidth = Math.max(4, Math.round(imgW * 0.008));
+        ctx.strokeRect(padX, padTop, imgW, imgH);
+
+        // 6. Top Ribbon Header
+        ctx.fillStyle = '#f5b942';
+        ctx.font = `900 ${Math.max(16, Math.round(cw * 0.032))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★ VICTORY FTM OFFICIAL LINEUP ★', cw / 2, padTop / 2 + 2);
+
+        // 7. Diagonal Permanent Watermarks across Screenshot
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padX, padTop, imgW, imgH);
+        ctx.clip();
+        ctx.translate(cw / 2, ch / 2);
+        ctx.rotate((-28 * Math.PI) / 180);
+        ctx.font = `900 ${Math.max(26, Math.round(imgW * 0.075))}px sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.textAlign = 'center';
+        ctx.fillText('VICTORY FTM  •  VICTORY FTM', 0, -imgH * 0.18);
+        ctx.fillText('VICTORY FTM  •  VICTORY FTM', 0, imgH * 0.18);
+        ctx.restore();
+
+        // 8. Bottom Verified Tag
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.font = `700 ${Math.max(13, Math.round(cw * 0.024))}px sans-serif`;
+        ctx.fillText('VERIFIED BY VICTORY FTM  •  ESTD 2010', cw / 2, ch - padBot / 2);
+
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
   });
+
 
   /* ---------- Demo QR Generator (Clearly labeled DEMO) ---------- */
   const createDemoQrDataUrl = (upiId = 'victoryftm@upi', payee = 'Victory FTM') => {
