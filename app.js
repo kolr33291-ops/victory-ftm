@@ -583,6 +583,274 @@
         tier: 'prime',
         price: 79,
         kickoff: 'Today, 9:00 PM IST',
+tchScreenshot({
+ match: 'RMA vs BAR', league: 'La Liga', contest: 'Mega GL', credits: '99.0',
+ teamAColor: '#f8fafc', teamBColor: '#a21caf', captain: 'Mbappe', viceCaptain: 'Yamal',
+ rows: [
+ { label: 'Goalkeeper', players: [{ n: 'Courtois', t: 'A', c: '8.5' }] },
+ { label: 'Defenders', players: [{ n: 'Rudiger', t: 'A', c: '8.5' }, { n: 'Kounde', t: 'B', c: '8.5' }, { n: 'Balde', t: 'B', c: '8.0' }] },
+ { label: 'Midfielders', players: [{ n: 'Bellingham', t: 'A', c: '9.5' }, { n: 'Valverde', t: 'A', c: '9.0' }, { n: 'Pedri', t: 'B', c: '9.0' }, { n: 'Raphinha', t: 'B', c: '9.5' }] },
+ { label: 'Forwards', players: [{ n: 'Mbappe', t: 'A', c: '10.5' }, { n: 'Yamal', t: 'B', c: '9.5' }, { n: 'Vini Jr', t: 'A', c: '10.0' }] },
+ ]
+ }),
+ createdAt: Date.now() - 400000
+ },
+ {
+ id: 'tm-mci-liv',
+ match: 'MCI vs LIV',
+ league: 'Premier League',
+ sport: 'Football',
+ contest: 'Small League',
+ tier: 'free',
+ price: 0,
+ kickoff: 'Tomorrow, 7:30 PM IST',
+ note: 'Free sample screenshot so you can preview Victory FTM HD quality.',
+ image: createPitchScreenshot({
+ match: 'MCI vs LIV', league: 'Premier League', contest: 'Small League', credits: '99.5',
+ teamAColor: '#0ea5e9', teamBColor: '#dc2626', captain: 'Haaland', viceCaptain: 'Salah',
+ rows: [
+ { label: 'Goalkeeper', players: [{ n: 'Alisson', t: 'B', c: '8.5' }] },
+ { label: 'Defenders', players: [{ n: 'Gvardiol', t: 'A', c: '8.5' }, { n: 'Van Dijk', t: 'B', c: '9.0' }, { n: 'Arnold', t: 'B', c: '9.0' }] },
+ { label: 'Midfielders', players: [{ n: 'De Bruyne', t: 'A', c: '9.5' }, { n: 'Foden', t: 'A', c: '9.0' }, { n: 'Salah', t: 'B', c: '10.5' }, { n: 'MacAllist', t: 'B', c: '8.5' }] },
+ { label: 'Forwards', players: [{ n: 'Haaland', t: 'A', c: '10.5' }, { n: 'Diaz', t: 'B', c: '9.0' }, { n: 'Doku', t: 'A', c: '8.0' }] },
+ ]
+ }),
+ createdAt: Date.now() - 300000
+ },
+ {
+ id: 'tm-bay-dor',
+ match: 'BAY vs DOR',
+ league: 'Bundesliga',
+ sport: 'Football',
+ contest: 'Grand League',
+ tier: 'prime',
+ price: 99,
+ kickoff: 'Tomorrow, 10:00 PM IST',
+ note: 'Prime attacking 3-4-3 setup focused on shots-on-target & key passes.',
+ image: createPitchScreenshot({
+ match: 'BAY vs DOR', league: 'Bundesliga', contest: 'Grand League', credits: '98.5',
+ teamAColor: '#be123c', teamBColor: '#eab308', captain: 'Kane', viceCaptain: 'Musiala',
+ rows: [
+ { label: 'Goalkeeper', players: [{ n: 'Kobel', t: 'B', c: '8.5' }] },
+ { label: 'Defenders', players: [{ n: 'Davies', t: 'A', c: '8.5' }, { n: 'Upamecano', t: 'A', c: '8.0' }, { n: 'Schlott', t: 'B', c: '8.5' }] },
+ { label: 'Midfielders', players: [{ n: 'Musiala', t: 'A', c: '9.5' }, { n: 'Kimmich', t: 'A', c: '9.0' }, { n: 'Olise', t: 'A', c: '9.0' }, { n: 'Brandt', t: 'B', c: '8.5' }] },
+ { label: 'Forwards', players: [{ n: 'Kane', t: 'A', c: '10.5' }, { n: 'Guirassy', t: 'B', c: '9.0' }, { n: 'Adeyemi', t: 'B', c: '8.5' }] },
+ ]
+ }),
+ createdAt: Date.now() - 200000
+ },
+ {
+ id: 'tm-mb-eb',
+ match: 'MBSG vs EBFC',
+ league: 'ISL India',
+ sport: 'Football',
+ contest: 'H2H / SL',
+ tier: 'prime',
+ price: 49,
+ kickoff: 'Sunday, 7:30 PM IST',
+ note: 'Kolkata Derby budget Prime team. Safe C/VC for 3-member leagues.',
+ image: createPitchScreenshot({
+ match: 'MBSG vs EBFC', league: 'ISL India', contest: 'H2H / SL', credits: '99.0',
+ teamAColor: '#0f766e', teamBColor: '#dc2626', captain: 'Petratos', viceCaptain: 'Cumming',
+ rows: [
+ { label: 'Goalkeeper', players: [{ n: 'Kaith', t: 'A', c: '8.5' }] },
+ { label: 'Defenders', players: [{ n: 'Bose', t: 'A', c: '8.5' }, { n: 'Aldred', t: 'A', c: '8.0' }, { n: 'Hijazi', t: 'B', c: '8.5' }] },
+ { label: 'Midfielders', players: [{ n: 'Petratos', t: 'A', c: '10.0' }, { n: 'Colaco', t: 'A', c: '9.0' }, { n: 'Madih', t: 'B', c: '8.5' }, { n: 'Thapa', t: 'A', c: '8.5' }] },
+ { label: 'Forwards', players: [{ n: 'Cumming', t: 'A', c: '9.5' }, { n: 'Diamant', t: 'B', c: '9.0' }, { n: 'Maclar', t: 'A', c: '9.0' }] },
+ ]
+ }),
+ createdAt: Date.now() - 100000
+ },
+ {
+ id: 'tm-ind-aus',
+ match: 'IND vs AUS',
+ league: 'T20 Series',
+ sport: 'Cricket',
+ contest: 'H2H / SL',
+ tier: 'free',
+ price: 0,
+ kickoff: 'Sunday, 7:00 PM IST',
+ note: 'Bonus free Cricket preview screenshot. Admin can post Cricket or Football!',
+ image: createPitchScreenshot({
+ match: 'IND vs AUS', league: 'T20 Series', contest: 'H2H / SL', credits: '99.5', sport: 'Cricket',
+ teamAColor: '#1d4ed8', teamBColor: '#eab308', captain: 'Hardik', viceCaptain: 'Head',
+ rows: [
+ { label: 'Wicket-Keeper', players: [{ n: 'Samson', t: 'A', c: '8.5' }] },
+ { label: 'Batters', players: [{ n: 'SKY', t: 'A', c: '9.5' }, { n: 'Head', t: 'B', c: '9.5' }, { n: 'Tilak', t: 'A', c: '8.5' }] },
+ { label: 'All-Rounders', players: [{ n: 'Hardik', t: 'A', c: '9.5' }, { n: 'Axar', t: 'A', c: '8.5' }, { n: 'Maxwell', t: 'B', c: '9.0' }, { n: 'Marsh', t: 'B', c: '8.5' }] },
+ { label: 'Bowlers', players: [{ n: 'Bumrah', t: 'A', c: '9.5' }, { n: 'Arshdeep', t: 'A', c: '8.5' }, { n: 'Hazlewood', t: 'B', c: '8.5' }] },
+ ]
+ }),
+ createdAt: Date.now() - 50000
+ }
+ ];
+
+ return {
+ teams: sampleTeams,
+ requests: [],
+ settings: {
+ upiId: 'victoryftm@upi',
+ payeeName: 'Victory FTM Official',
+ defaultPrice: 99,
+ passPrice: 299,
+ passTitle: 'Victory FTM Weekly Prime Pass',
+ whatsapp: '919876543210',
+ telegram: 'https://t.me/victoryftm',
+ notice: 'New Prime Football Team Screenshots uploaded 30 mins before kickoff. Instant QR payment & verification.',
+ adminPin: DEFAULT_PIN,
+ qrImage: '' // empty => show demo QR
+ }
+ };
+ };
+
+ /* ---------- State Load / Save ---------- */
+ const loadState = () => {
+ try {
+ const raw = localStorage.getItem(STORAGE_KEY);
+ if (!raw) return buildDefaultState();
+ const parsed = JSON.parse(raw);
+ if (!parsed || !Array.isArray(parsed.teams) || !parsed.settings) {
+ return buildDefaultState();
+ }
+ return parsed;
+ } catch {
+ return buildDefaultState();
+ }
+ };
+
+ const saveState = () => {
+ try {
+ localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+ return true;
+ } catch (e) {
+ toast('Storage full! Try deleting old screenshots or compressing images.', 'error');
+ return false;
+ }
+ };
+
+ const loadUnlocked = () => {
+ try {
+ return JSON.parse(localStorage.getItem(UNLOCK_KEY) || '[]');
+ } catch {
+ return [];
+ }
+ };
+
+ const saveUnlocked = () => {
+ try {
+ localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlockedIds));
+ } catch {}
+ };
+
+ let state = loadState();
+ let unlockedIds = loadUnlocked();
+ let cloudPendingTargets = [];
+ let activeFilter = 'all';
+ let searchQuery = '';
+ let adminAuthenticated = false;
+ let currentPayTarget = null; // { type: 'team'|'pass', teamId?, title, meta, amount }
+ let pendingTeamImage = '';
+ let pendingProofImage = '';
+ let lightboxCurrentUrl = '';
+ let lightboxCurrentName = '';
+
+ const cloud = () => window.VictoryCloud || null;
+ const isCloudMode = () => !!(cloud() && cloud().isConfigured());
+
+ const syncFromCloud = async (silent = false) => {
+ if (!isCloudMode()) return;
+ try {
+ const data = await cloud().fetchPublicData();
+ state.teams = data.teams;
+ state.settings = { ...state.settings, ...data.settings };
+ unlockedIds = data.unlockedIds || [];
+ cloudPendingTargets = data.pendingTargets || [];
+ if (adminAuthenticated && cloud().isAdminSignedIn()) {
+ try { state.requests = await cloud().fetchRequests(); } catch {}
+ }
+ renderAll();
+ if (!silent) toast('Synced live from Supabase!', 'success');
+ } catch (err) {
+ if (!silent) toast('Cloud sync error: ' + err.message, 'error');
+ }
+ };
+
+ const isTeamUnlocked = (team) => team.tier === 'free' || unlockedIds.includes(team.id) || unlockedIds.includes('PASS_ALL');
+
+ const hasPendingRequest = (teamId) => isCloudMode()yColor;
+        ctx.beginPath();
+        ctx.arc(x, y, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Initials
+        ctx.fillStyle = jerseyColor === '#f8fafc' ? '#08124a' : '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.n.slice(0, 2).toUpperCase(), x, y + 1);
+
+        // C / VC Badge
+        if (p.n === captain || p.n === viceCaptain) {
+          const isC = p.n === captain;
+          ctx.fillStyle = isC ? '#f5b942' : '#08124a';
+          ctx.beginPath();
+          ctx.arc(x + 17, y - 16, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = isC ? '#1f1400' : '#ffffff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText(isC ? 'C' : 'VC', x + 17, y - 15.5);
+        }
+
+        // Player name pill
+        const pillW = Math.min(112, Math.max(76, p.n.length * 7.8 + 16));
+        ctx.fillStyle = p.t === 'A' ? '#08124a' : '#ffffff';
+        ctx.fillRect(x - pillW / 2, y + 20, pillW, 20);
+        ctx.fillStyle = p.t === 'A' ? '#ffffff' : '#08124a';
+        ctx.font = 'bold 11.5px sans-serif';
+        ctx.fillText(p.n, x, y + 30.5);
+
+        // Credit tag
+        ctx.fillStyle = 'rgba(0,0,0,0.68)';
+        ctx.fillRect(x - 24, y + 41, 48, 14);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '600 9.5px sans-serif';
+        ctx.fillText(`${p.c} Cr`, x, y + 48.5);
+      });
+    });
+
+    // Bottom footer bar
+    ctx.fillStyle = '#060d35';
+    ctx.fillRect(0, h - 46, w, 46);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`C: ${captain} (2x)   •   VC: ${viceCaptain} (1.5x)`, 20, h - 22);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#f5b942';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('SAMPLE LINEUP', w - 20, h - 22);
+
+    return canvas.toDataURL('image/jpeg', 0.84);
+  };
+
+  /* ---------- Seed Default State ---------- */
+  const buildDefaultState = () => {
+    const sampleTeams = [
+      {
+        id: 'tm-ars-che',
+        match: 'ARS vs CHE',
+        league: 'Premier League',
+        sport: 'Football',
+        contest: 'H2H / SL',
+        tier: 'prime',
+        price: 79,
+        kickoff: 'Today, 9:00 PM IST',
         note: 'High-conviction H2H screenshot. Final XI verified before kickoff.',
         image: createPitchScreenshot({
           match: 'ARS vs CHE', league: 'Premier League', contest: 'H2H / SL', credits: '99.5',
