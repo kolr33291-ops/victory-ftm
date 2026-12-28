@@ -6,6 +6,6 @@
  * 3. Paste your Project URL and anon public key below (safe to be public with RLS enabled!)
  */
 window.VICTORY_FTM_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: ''
+  SUPABASE_URL: 'https://umkqqsmziurdndjwfulw.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Md3X_eKYMpJ3wAn0ZpLy2A_8l2tmhoj'
 };
