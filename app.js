@@ -33,28 +33,223 @@
     }, 2800);
   };
 
-  /* Compress uploaded image to data URL so localStorage stays lightweight */
-  const compressImageFile = (file, maxW = 900, quality = 0.8) => new Promise((resolve, reject) => {
+    /* Auto OCR + Cartoon Face Avatar + Custom Victory FTM Pitch Generator */
+  const compressImageFile = (file, maxW = 900, quality = 0.88) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read file'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image file'));
-      img.onload = () => {
-        const scale = Math.min(1, maxW / img.width);
+    reader.onload = async () => {
+      try {
+        toast('Reading players & generating Victory FTM Cartoon Pitch...', 'info');
+        const sport = ($('#team-sport')?.value || 'Cricket');
+        const matchTitle = ($('#team-match')?.value || 'VICTORY FTM XI').toUpperCase();
+        const contest = ($('#team-contest')?.value || 'H2H / SL');
+
+        // 1. Extract player names & C/VC via Tesseract OCR
+        let players = [];
+        let captainIdx = 0;
+        let vcIdx = 1;
+
+        if (window.Tesseract) {
+          const res = await window.Tesseract.recognize(reader.result, 'eng');
+          const rawLines = (res.data.text || '').split('\n').map(l => l.trim()).filter(Boolean);
+          const ignoreWords = /^(wk|bat|ar|all|bowl|gk|def|mid|fwd|pts|cr|credits|players|captain|vice|selected|by|dream11|my11circle|11\/11|100)$/i;
+
+          const extracted = [];
+          rawLines.forEach(line => {
+            const clean = line.replace(/[^a-zA-Z\s.-]/g, '').trim();
+            if (clean.length >= 3 && clean.length <= 16 && !ignoreWords.test(clean) && !/^\d/.test(clean)) {
+              if (!extracted.some(p => p.name.toLowerCase() === clean.toLowerCase())) {
+                extracted.push({ name: clean, isC: /\bC\b/.test(line), isVC: /\bVC\b/.test(line) });
+              }
+            }
+          });
+          players = extracted.slice(0, 11);
+          const foundC = players.findIndex(p => p.isC);
+          const foundVC = players.findIndex(p => p.isVC);
+          if (foundC !== -1) captainIdx = foundC;
+          if (foundVC !== -1 && foundVC !== captainIdx) vcIdx = foundVC;
+        }
+
+        // Fallback names if screenshot text is blurry
+        while (players.length < 11) {
+          players.push({ name: `Player ${players.length + 1}`, isC: false, isVC: false });
+        }
+
+        // 2. Setup Custom Victory FTM Stadium Canvas
+        const w = 540, h = 780;
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = w;
+        canvas.height = h;
         const ctx = canvas.getContext('2d');
+
+        // Premium Royal Navy + Emerald Pitch Gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, '#060d35');
+        bgGrad.addColorStop(0.14, '#0c4a2e');
+        bgGrad.addColorStop(0.5, '#136f43');
+        bgGrad.addColorStop(0.88, '#093822');
+        bgGrad.addColorStop(1, '#060d35');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Golden Outer Frame
+        ctx.strokeStyle = '#f5b942';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(10, 10, w - 20, h - 20);
+
+        // Top Brand Header
+        ctx.fillStyle = '#08124a';
+        ctx.fillRect(14, 14, w - 28, 74);
+        ctx.fillStyle = '#f5b942';
+        ctx.font = '900 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('★ VICTORY FTM EXCLUSIVE XI ★', w / 2, 42);
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(`${matchTitle}  •  ${sport.toUpperCase()}  •  ${contest}`, w / 2, 68);
+
+        // Pitch Center Markings
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2 + 10, 75, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(24, h / 2 + 10);
+        ctx.lineTo(w - 24, h / 2 + 10);
+        ctx.stroke();
+
+        // Diagonal Permanent Watermarks
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate((-28 * Math.PI) / 180);
+        ctx.font = '900 32px sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.textAlign = 'center';
+        ctx.fillText('VICTORY FTM  •  VICTORY FTM', 0, -140);
+        ctx.fillText('VICTORY FTM  •  VICTORY FTM', 0, 20);
+        ctx.fillText('VICTORY FTM  •  VICTORY FTM', 0, 180);
+        ctx.restore();
+
+        // 3. Draw Unique Cartoon Avatar Function
+        const drawCartoonPlayer = (p, idx, x, y) => {
+          const skinTones = ['#f8c9a0', '#e0a97d', '#c68642', '#8d5524', '#f1c27d'];
+          const hairColors = ['#1e1b18', '#3b2f2f', '#5c3a21', '#0f172a', '#78350f'];
+          const jerseyColors = idx % 2 === 0 ? ['#e5243b', '#ffffff'] : ['#08124a', '#f5b942'];
+          const skin = skinTones[idx % skinTones.length];
+          const hair = hairColors[(idx * 2) % hairColors.length];
+
+          // 3D Shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.38)';
+          ctx.beginPath();
+          ctx.ellipse(x, y + 26, 24, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cartoon Jersey Shoulders
+          ctx.fillStyle = jerseyColors[0];
+          ctx.beginPath();
+          ctx.arc(x, y + 22, 22, Math.PI, 0);
+          ctx.fill();
+          ctx.strokeStyle = jerseyColors[1];
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Cartoon Head
+          ctx.fillStyle = skin;
+          ctx.beginPath();
+          ctx.arc(x, y - 2, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          // Cartoon Styled Hair
+          ctx.fillStyle = hair;
+          ctx.beginPath();
+          ctx.arc(x, y - 6, 16, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.fill();
+
+          // Cartoon Eyes & Smile
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(x - 5, y - 2, 2.1, 0, Math.PI * 2);
+          ctx.arc(x + 5, y - 2, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#7f1d1d';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(x, y + 3, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+
+          // C / VC Crown Badge
+          if (idx === captainIdx || idx === vcIdx) {
+            const isC = idx === captainIdx;
+            ctx.fillStyle = isC ? '#f5b942' : '#e5243b';
+            ctx.beginPath();
+            ctx.arc(x + 19, y - 16, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = isC ? '#08124a' : '#ffffff';
+            ctx.font = '900 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(isC ? 'C' : 'VC', x + 19, y - 12);
+          }
+
+          // Name Plate
+          const label = p.name.slice(0, 12);
+          const pillW = Math.max(82, label.length * 7.8 + 16);
+          ctx.fillStyle = idx % 2 === 0 ? '#08124a' : '#ffffff';
+          ctx.fillRect(x - pillW / 2, y + 23, pillW, 20);
+          ctx.strokeStyle = '#f5b942';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - pillW / 2, y + 23, pillW, 20);
+
+          ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#08124a';
+          ctx.font = 'bold 11.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x, y + 37);
+        };
+
+        // 4. Arrange 11 Cartoon Players in 1-3-4-3 Formation
+        const formation = [
+          { label: sport === 'Cricket' ? 'WICKET-KEEPER' : 'GOALKEEPER', slice:, y: 145 },
+          { label: sport === 'Cricket' ? 'BATTERS' : 'DEFENDERS', slice:, y: 295 },
+          { label: sport === 'Cricket' ? 'ALL-ROUNDERS' : 'MIDFIELDERS', slice:, y: 455 },
+          { label: sport === 'Cricket' ? 'BOWLERS' : 'FORWARDS', slice:, y: 615 }
+        ];
+
+        formation.forEach(row => {
+          ctx.fillStyle = 'rgba(245, 185, 66, 0.9)';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(row.label, w / 2, row.y - 34);
+
+          const group = players.slice(row.slice[0], row.slice[1]);
+          const gap = (w - 48) / (group.length + 1);
+          group.forEach((p, i) => {
+            drawCartoonPlayer(p, row.slice[0] + i, 24 + gap * (i + 1), row.y);
+          });
+        });
+
+        // Bottom Brand Footer
+        ctx.fillStyle = '#08124a';
+        ctx.fillRect(14, h - 54, w - 28, 40);
+        ctx.fillStyle = '#f5b942';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('VICTORY FTM  •  VERIFIED CARTOON LINEUP', w / 2, h - 30);
+
         resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.src = reader.result;
+      } catch (err) {
+        reject(err);
+      }
     };
     reader.readAsDataURL(file);
   });
+
 
   /* ---------- Demo QR Generator (Clearly labeled DEMO) ---------- */
   const createDemoQrDataUrl = (upiId = 'victoryftm@upi', payee = 'Victory FTM') => {
