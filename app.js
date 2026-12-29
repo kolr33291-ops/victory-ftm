@@ -985,4 +985,551 @@
       const upi = state.settings.upiId || '';
       try {
         await navigator.clipboard.writeText(upi);
-        toast(`Copied UPI ID: ${upi}`, 'succ
+        toast(`Copied UPI ID: ${upi}`, 'success');
+      } catch {
+        toast('UPI ID: ' + upi, 'info');
+      }
+    });
+
+    // Live WhatsApp proof message updates
+    $('#proof-name').addEventListener('input', updateWhatsAppProofLink);
+    $('#proof-utr').addEventListener('input', updateWhatsAppProofLink);
+
+    // Payment proof screenshot attach
+    $('#proof-file').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        pendingProofImage = await compressImageFile(file, 720, 0.72);
+        $('#proof-file-status').textContent = `Attached: ${file.name}`;
+      } catch {
+        toast('Could not process payment screenshot.', 'error');
+      }
+    });
+
+    // Submit payment proof
+    $('#payment-proof-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentPayTarget) return;
+
+      const req = {
+        id: 'req-' + Date.now(),
+        targetType: currentPayTarget.type,
+        targetId: currentPayTarget.targetId,
+        targetTitle: currentPayTarget.title,
+        amount: currentPayTarget.amount,
+        name: $('#proof-name').value.trim(),
+        contact: $('#proof-contact').value.trim(),
+        utr: $('#proof-utr').value.trim(),
+        proofImage: pendingProofImage || '',
+        status: 'pending',
+        createdAt: Date.now()
+      };
+
+      if (isCloudMode()) {
+        try {
+          await cloud().submitUnlockRequest(req);
+          if (!cloudPendingTargets.includes(req.targetId)) cloudPendingTargets.push(req.targetId);
+          closeModal('payment-modal');
+          renderAll();
+          toast('Payment proof sent live! Owner will approve shortly.', 'success');
+        } catch (err) {
+          toast('Failed to submit proof: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      state.requests.push(req);
+      saveState();
+      closeModal('payment-modal');
+      renderAll();
+      toast('Request sent! Approve it inside Admin Panel → Unlock Requests.', 'success');
+    });
+
+    // Open Admin Panel (PIN Gate or Real Supabase Auth)
+    const openAdminEntry = async () => {
+      if (isCloudMode() && cloud().isAdminSignedIn()) {
+        adminAuthenticated = true;
+      }
+      if (adminAuthenticated) {
+        if (isCloudMode()) {
+          await syncFromCloud(true);
+        }
+        renderAdminTeams();
+        renderAdminRequests();
+        populateSettingsForm();
+        openModal('admin-modal');
+      } else {
+        const useCloud = isCloudMode();
+        $('#pin-login-fields').classList.toggle('hidden', useCloud);
+        $('#cloud-login-fields').classList.toggle('hidden', !useCloud);
+        $('#pin-input').value = '';
+        $('#pin-error').classList.add('hidden');
+        openModal('pin-modal');
+        setTimeout(() => (useCloud ? $('#cloud-login-email') : $('#pin-input')).focus(), 80);
+      }
+    };
+    $('#open-admin-btn').addEventListener('click', openAdminEntry);
+    $('#footer-admin-btn').addEventListener('click', openAdminEntry);
+
+    $('#pin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#pin-error').classList.add('hidden');
+
+      if (isCloudMode()) {
+        const email = $('#cloud-login-email').value.trim();
+        const password = $('#cloud-login-pass').value;
+        try {
+          await cloud().signInAdmin(email, password);
+          adminAuthenticated = true;
+          await syncFromCloud(true);
+          closeModal('pin-modal');
+          renderAdminTeams();
+          renderAdminRequests();
+          populateSettingsForm();
+          openModal('admin-modal');
+          toast('Signed in live to Supabase!', 'success');
+        } catch (err) {
+          $('#pin-error').textContent = 'Login failed: ' + err.message;
+          $('#pin-error').classList.remove('hidden');
+        }
+        return;
+      }
+
+      if ($('#pin-input').value.trim() === (state.settings.adminPin || DEFAULT_PIN)) {
+        adminAuthenticated = true;
+        closeModal('pin-modal');
+        renderAdminTeams();
+        renderAdminRequests();
+        populateSettingsForm();
+        openModal('admin-modal');
+        toast('Admin panel unlocked', 'success');
+      } else {
+        $('#pin-error').textContent = 'Incorrect PIN. Please try again.';
+        $('#pin-error').classList.remove('hidden');
+      }
+    });
+
+    $('#admin-logout-btn').addEventListener('click', () => {
+      adminAuthenticated = false;
+      if (cloud()) cloud().signOut();
+      closeModal('admin-modal');
+      toast('Admin panel locked');
+    });
+
+    // Admin Tabs
+    $$('.admin-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const key = tab.dataset.adminTab;
+        $$('.admin-tab').forEach(t => {
+          const isAct = t === tab;
+          t.classList.toggle('active', isAct);
+          t.setAttribute('aria-selected', String(isAct));
+        });
+        $$('.admin-pane').forEach(p => p.classList.toggle('hidden', p.id !== `pane-${key}`));
+      });
+    });
+
+    // Disable price input when Free selected
+    $('#team-tier').addEventListener('change', (e) => {
+      const isFree = e.target.value === 'free';
+      $('#team-price').disabled = isFree;
+      if (isFree) $('#team-price').value = 0;
+      else if (Number($('#team-price').value) === 0) $('#team-price').value = state.settings.defaultPrice || 99;
+    });
+
+    // Team screenshot upload
+    $('#team-image-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        pendingTeamImage = await compressImageFile(file, 900, 0.8);
+        $('#team-upload-preview').src = pendingTeamImage;
+        $('#team-upload-preview-wrap').classList.remove('hidden');
+        $('#team-image-status').textContent = `Ready: ${file.name}`;
+      } catch {
+        toast('Could not load screenshot image.', 'error');
+      }
+    });
+
+    $('#cancel-edit-btn').addEventListener('click', resetTeamForm);
+
+    // Add / Edit Team Submit
+    $('#team-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = $('#team-edit-id').value;
+      const match = $('#team-match').value.trim();
+      const league = $('#team-league').value.trim();
+      const sport = $('#team-sport').value;
+      const contest = $('#team-contest').value;
+      const tier = $('#team-tier').value;
+      const price = tier === 'free' ? 0 : Math.max(1, Math.round(Number($('#team-price').value) || state.settings.defaultPrice || 99));
+      const kickoff = $('#team-kickoff').value.trim();
+      const note = $('#team-note').value.trim();
+
+      if (editId) {
+        if (isCloudMode()) {
+          try {
+            await cloud().updateTeam(editId, { match, league, sport, contest, tier, price, kickoff, note }, pendingTeamImage || null);
+            resetTeamForm();
+            await syncFromCloud(true);
+            toast('Team updated live!', 'success');
+          } catch (err) {
+            toast('Update failed: ' + err.message, 'error');
+          }
+          return;
+        }
+        const idx = state.teams.findIndex(t => t.id === editId);
+        if (idx >= 0) {
+          state.teams[idx] = {
+            ...state.teams[idx],
+            match, league, sport, contest, tier, price, kickoff, note,
+            image: pendingTeamImage || state.teams[idx].image
+          };
+          saveState();
+          resetTeamForm();
+          renderAll();
+          toast('Team updated!', 'success');
+        }
+        return;
+      }
+
+      const image = pendingTeamImage || createPitchScreenshot({
+        match, league, contest, credits: '99.5', sport,
+        teamAColor: '#e5243b', teamBColor: '#08124a', captain: 'Capt', viceCaptain: 'VC',
+        rows: [
+          { label: sport === 'Cricket' ? 'WK' : 'GK', players: [{ n: 'GK1', t: 'A', c: '8.5' }] },
+          { label: 'DEF', players: [{ n: 'Def1', t: 'A', c: '8.5' }, { n: 'Def2', t: 'B', c: '8.5' }, { n: 'Def3', t: 'A', c: '8.0' }] },
+          { label: 'MID', players: [{ n: 'Mid1', t: 'A', c: '9.5' }, { n: 'Capt', t: 'A', c: '10.0' }, { n: 'VC', t: 'B', c: '9.5' }, { n: 'Mid4', t: 'B', c: '8.5' }] },
+          { label: 'FWD', players: [{ n: 'Fwd1', t: 'A', c: '9.5' }, { n: 'Fwd2', t: 'B', c: '9.0' }, { n: 'Fwd3', t: 'A', c: '8.5' }] },
+        ]
+      });
+
+      if (isCloudMode()) {
+        try {
+          await cloud().createTeam({ match, league, sport, contest, tier, price, kickoff, note }, image);
+          resetTeamForm();
+          await syncFromCloud(true);
+          toast('Team screenshot published live!', 'success');
+        } catch (err) {
+          toast('Publish failed: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      state.teams.push({
+        id: 'tm-' + Date.now(),
+        match, league, sport, contest, tier, price, kickoff, note, image,
+        createdAt: Date.now()
+      });
+
+      if (saveState()) {
+        resetTeamForm();
+        renderAll();
+        toast('New team screenshot published!', 'success');
+      }
+    });
+
+    // Bulk Price Update
+    $('#bulk-price-btn').addEventListener('click', async () => {
+      const val = Math.max(1, Math.round(Number($('#bulk-price-input').value) || 0));
+      if (!val) return;
+      if (isCloudMode()) {
+        try {
+          await cloud().bulkUpdatePrimePrice(val);
+          state.settings.defaultPrice = val;
+          await cloud().saveSettings(state.settings);
+          await syncFromCloud(true);
+          toast(`All Prime prices updated live to ${formatINR(val)}`, 'success');
+        } catch (err) {
+          toast('Bulk update failed: ' + err.message, 'error');
+        }
+        return;
+      }
+      let count = 0;
+      state.teams.forEach(t => {
+        if (t.tier === 'prime') {
+          t.price = val;
+          count++;
+        }
+      });
+      state.settings.defaultPrice = val;
+      saveState();
+      renderAll();
+      toast(`Updated ${count} Prime team prices to ${formatINR(val)}`, 'success');
+    });
+
+    // Admin Teams List Actions
+    $('#admin-teams-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-admin-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.adminAction;
+      const team = state.teams.find(t => t.id === id);
+      if (!team) return;
+
+      if (action === 'save-price') {
+        const input = $(`[data-price-input="${id}"]`);
+        const newPrice = Math.max(1, Math.round(Number(input?.value) || 0));
+        if (!newPrice) return;
+        if (isCloudMode()) {
+          try {
+            await cloud().updateTeamPrice(id, newPrice);
+            await syncFromCloud(true);
+            toast(`${team.match} live price → ${formatINR(newPrice)}`, 'success');
+          } catch (err) {
+            toast('Price update failed: ' + err.message, 'error');
+          }
+          return;
+        }
+        team.price = newPrice;
+        saveState();
+        renderAll();
+        toast(`${team.match} price updated to ${formatINR(newPrice)}`, 'success');
+      } else if (action === 'toggle-unlock') {
+        if (isCloudMode()) {
+          toast('In Live mode, approve buyer unlock requests inside Unlock Requests tab.', 'info');
+          return;
+        }
+        if (unlockedIds.includes(id)) {
+          unlockedIds = unlockedIds.filter(x => x !== id);
+          toast(`${team.match} locked again`);
+        } else {
+          unlockedIds.push(id);
+          toast(`${team.match} unlocked`, 'success');
+        }
+        saveUnlocked();
+        renderAll();
+      } else if (action === 'edit') {
+        $('#team-edit-id').value = team.id;
+        $('#team-match').value = team.match;
+        $('#team-league').value = team.league;
+        $('#team-sport').value = team.sport;
+        $('#team-contest').value = team.contest;
+        $('#team-tier').value = team.tier;
+        $('#team-price').value = team.price;
+        $('#team-price').disabled = team.tier === 'free';
+        $('#team-kickoff').value = team.kickoff || '';
+        $('#team-note').value = team.note || '';
+        $('#team-upload-preview').src = team.image;
+        $('#team-upload-preview-wrap').classList.remove('hidden');
+        $('#team-image-status').textContent = 'Leave blank to keep existing screenshot';
+        pendingTeamImage = '';
+        $('#team-form-heading').textContent = `Editing: ${team.match}`;
+        $('#save-team-btn').textContent = 'Save Changes';
+        $('#cancel-edit-btn').classList.remove('hidden');
+      } else if (action === 'delete') {
+        if (!confirm(`Delete "${team.match}"?`)) return;
+        if (isCloudMode()) {
+          try {
+            await cloud().deleteTeam(id);
+            await syncFromCloud(true);
+            toast('Team deleted live');
+          } catch (err) {
+            toast('Delete failed: ' + err.message, 'error');
+          }
+          return;
+        }
+        state.teams = state.teams.filter(t => t.id !== id);
+        unlockedIds = unlockedIds.filter(x => x !== id);
+        saveUnlocked();
+        saveState();
+        renderAll();
+        toast('Team deleted');
+      }
+    });
+
+    // Admin QR Upload
+    $('#admin-qr-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFile(file, 600, 0.9);
+        state.settings.qrImage = dataUrl;
+        if (isCloudMode()) {
+          await cloud().saveSettings(state.settings);
+          toast('Custom UPI QR updated live!', 'success');
+        } else {
+          saveState();
+          toast('Custom UPI QR code saved!', 'success');
+        }
+        populateSettingsForm();
+      } catch (err) {
+        toast('Could not save QR image: ' + err.message, 'error');
+      }
+    });
+
+    $('#clear-qr-btn').addEventListener('click', async () => {
+      state.settings.qrImage = '';
+      if (isCloudMode()) {
+        try { await cloud().saveSettings(state.settings); } catch {}
+      } else {
+        saveState();
+      }
+      populateSettingsForm();
+      toast('Reverted to demo QR');
+    });
+
+    // Settings Form Save
+    $('#settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      state.settings.upiId = $('#set-upi-id').value.trim() || 'victoryftm@upi';
+      state.settings.payeeName = $('#set-payee-name').value.trim() || 'Victory FTM';
+      state.settings.defaultPrice = Math.max(1, Math.round(Number($('#set-default-price').value) || 99));
+      state.settings.passPrice = Math.max(1, Math.round(Number($('#set-pass-price').value) || 299));
+      state.settings.passTitle = $('#set-pass-title').value.trim() || 'Victory FTM Weekly Prime Pass';
+      state.settings.whatsapp = $('#set-whatsapp').value.trim();
+      state.settings.telegram = $('#set-telegram').value.trim();
+      state.settings.notice = $('#set-notice').value.trim();
+
+      if (isCloudMode()) {
+        try {
+          await cloud().saveSettings(state.settings);
+          await syncFromCloud(true);
+          toast('Settings saved live!', 'success');
+        } catch (err) {
+          toast('Save failed: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      const newPin = $('#set-pin').value.trim();
+      if (newPin) {
+        if (/^\d{4,10}$/.test(newPin)) {
+          state.settings.adminPin = newPin;
+          toast('Settings & Admin PIN updated!', 'success');
+        } else {
+          toast('PIN must be 4-10 digits (other settings saved).', 'error');
+        }
+      } else {
+        toast('Settings saved!', 'success');
+      }
+      saveState();
+      renderAll();
+    });
+
+    // Requests Actions
+    $('#admin-requests-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-admin-action]');
+      if (!btn) return;
+      const req = state.requests.find(r => r.id === btn.dataset.id);
+      if (!req) return;
+
+      if (btn.dataset.adminAction === 'approve-req') {
+        if (isCloudMode()) {
+          try {
+            await cloud().setRequestStatus(req.id, 'approved');
+            await syncFromCloud(true);
+            toast(`Approved live: ${req.targetTitle}`, 'success');
+          } catch (err) {
+            toast('Approve failed: ' + err.message, 'error');
+          }
+          return;
+        }
+        req.status = 'approved';
+        if (!unlockedIds.includes(req.targetId)) {
+          unlockedIds.push(req.targetId);
+          saveUnlocked();
+        }
+        saveState();
+        renderAll();
+        toast(`Approved & unlocked: ${req.targetTitle}`, 'success');
+      } else if (btn.dataset.adminAction === 'reject-req') {
+        if (isCloudMode()) {
+          try {
+            await cloud().setRequestStatus(req.id, 'rejected');
+            await syncFromCloud(true);
+            toast(`Rejected live: ${req.name}`);
+          } catch (err) {
+            toast('Reject failed: ' + err.message, 'error');
+          }
+          return;
+        }
+        req.status = 'rejected';
+        saveState();
+        renderAll();
+        toast(`Rejected request from ${req.name}`);
+      } else if (btn.dataset.adminAction === 'view-proof' && req.proofImage) {
+        openLightbox(`Payment Proof — ${req.name}`, `UTR: ${req.utr} • ${formatINR(req.amount)}`, req.proofImage);
+      }
+    });
+
+    $('#clear-requests-btn').addEventListener('click', () => {
+      if (isCloudMode()) {
+        toast('Manage live requests from Supabase Table Editor.', 'info');
+        return;
+      }
+      state.requests = [];
+      saveState();
+      renderAll();
+      toast('Request history cleared');
+    });
+
+    // Cloud Backend Connect / Disconnect
+    $('#cloud-config-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = $('#cloud-url-input').value.trim();
+      const key = $('#cloud-key-input').value.trim();
+      if (!url || !key) {
+        toast('Enter both Supabase Project URL and Anon Key.', 'error');
+        return;
+      }
+      cloud().saveLocalConfig(url, key);
+      adminAuthenticated = false;
+      cloud().signOut();
+      closeModal('admin-modal');
+      await syncFromCloud(false);
+    });
+
+    $('#cloud-disconnect-btn')?.addEventListener('click', () => {
+      cloud().saveLocalConfig('', '');
+      cloud().signOut();
+      adminAuthenticated = false;
+      unlockedIds = loadUnlocked();
+      state = loadState();
+      cloudPendingTargets = [];
+      renderAll();
+      populateSettingsForm();
+      toast('Switched back to Local Demo mode');
+    });
+
+    // Export / Import / Reset
+    $('#export-data-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `victory-ftm-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Backup JSON downloaded', 'success');
+    });
+
+    $('#import-data-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!imported.teams || !imported.settings) throw new Error('Invalid backup');
+          state = imported;
+          saveState();
+          renderAll();
+          toast('Backup restored successfully!', 'success');
+        } catch {
+          toast('Invalid backup JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    $('#reset-demo-btn').addEventListener('click', () => {
+      if (!confirm('Reset all teams, QR code, and settings back to Victory FTM sample data?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(UNLOCK_KEY);
+      unlockedIds = [];
+      state = buildDefaultState();
+      saveState();
+      renderAll();
+      
