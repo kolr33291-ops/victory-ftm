@@ -1532,4 +1532,22 @@
       state = buildDefaultState();
       saveState();
       renderAll();
-      
+      toast('Sample data restored', 'success');
+    });
+  };
+
+  /* ---------- Init ---------- */
+  const init = () => {
+    const savedTheme = (() => {
+      try { return localStorage.getItem(THEME_KEY); } catch { return null; }
+    })();
+    applyTheme(savedTheme || 'light');
+    bindEvents();
+    renderAll();
+    if (isCloudMode()) {
+      syncFromCloud(true);
+    }
+  };
+
+  init();
+})();
