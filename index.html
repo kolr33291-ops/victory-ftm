@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <!-- Sticky Top Navigation -->
@@ -336,6 +336,11 @@
           </label>
           <p class="form-hint mt-sm">Connected to live Supabase backend. Only authorized admin accounts can edit teams or approve unlocks.</p>
         </div>
+        <div id="cloud-setup-helper" class="hidden mt-sm">
+          <p class="form-hint" id="cloud-setup-helper-text"></p>
+          <button type="button" class="btn btn-outline btn-sm full-width mt-sm" id="login-copy-sql-btn">Copy SQL Setup</button>
+          <button type="button" class="btn btn-ghost btn-sm full-width mt-sm" id="login-use-demo-btn">Open Demo Admin (PIN: 2026)</button>
+        </div>
         <p class="form-error hidden" id="pin-error">Incorrect PIN. Please try again.</p>
         <button type="submit" class="btn btn-primary full-width mt-sm" id="pin-submit-btn">Unlock Admin Panel</button>
       </form>
@@ -557,11 +562,14 @@
                 <input type="url" id="cloud-url-input" placeholder="https://xxxx.supabase.co" />
               </label>
               <label class="field">
-                <span>Supabase Anon Public Key</span>
-                <input type="text" id="cloud-key-input" placeholder="eyJhbGciOi..." />
+                <span>Supabase Publishable / Anon Key</span>
+                <input type="text" id="cloud-key-input" placeholder="sb_publishable_... or eyJhbGciOi..." />
               </label>
+              <p class="form-hint" id="cloud-diag-msg"></p>
               <div class="backup-actions">
                 <button type="submit" class="btn btn-primary btn-sm" id="cloud-save-btn">Save &amp; Connect</button>
+                <button type="button" class="btn btn-outline btn-sm" id="cloud-test-btn">Test Connection</button>
+                <button type="button" class="btn btn-outline btn-sm" id="cloud-copy-sql-btn">Copy SQL Setup</button>
                 <button type="button" class="btn btn-ghost btn-sm hidden" id="cloud-disconnect-btn">Disconnect</button>
               </div>
             </form>
@@ -587,9 +595,9 @@
       </div>
     </div>
   </div>
-  
-  <script src="./config.js"></script>
-  <script src="./cloud.js"></script>
-  <script src="./app.js"></script>
+
+  <script src="./config.js?v=2"></script>
+  <script src="./cloud.js?v=2"></script>
+  <script src="./app.js?v=2"></script>
 </body>
 </html>

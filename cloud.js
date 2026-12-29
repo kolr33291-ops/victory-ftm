@@ -1,5 +1,6 @@
 /* Victory FTM — Zero-Dependency Supabase REST & Auth Client
- * Works directly with pure fetch() so no external SDK CDN is required.
+ * Supports BOTH legacy anon JWT keys (eyJ...) AND new publishable keys (sb_publishable_...).
+ * Includes automatic token refresh, Android-safe screenshot blur preview, and clear diagnostics.
  */
 (() => {
   'use strict';
@@ -8,12 +9,18 @@
   const CLOUD_SESSION_KEY = 'victory_ftm_cloud_session_v1';
   const BUYER_TOKEN_KEY = 'victory_ftm_buyer_token_v1';
 
+  const isJwt = (tok) => typeof tok === 'string' && /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\./.test(tok);
+
   const getBuyerToken = () => {
     try {
       let tok = localStorage.getItem(BUYER_TOKEN_KEY);
       if (!tok) {
         const arr = new Uint8Array(16);
-        crypto.getRandomValues(arr);
+        if (window.crypto && window.crypto.getRandomValues) {
+          crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
         tok = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
         localStorage.setItem(BUYER_TOKEN_KEY, tok);
       }
@@ -24,30 +31,29 @@
   };
 
   const getConfig = () => {
-    const fileCfg = window.VICTORY_FTM_CONFIG || {};
-    if (fileCfg.SUPABASE_URL && fileCfg.SUPABASE_ANON_KEY) {
-      return {
-        url: fileCfg.SUPABASE_URL.replace(/\/+$/, ''),
-        anonKey: fileCfg.SUPABASE_ANON_KEY.trim(),
-        source: 'config.js'
-      };
-    }
     try {
       const raw = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || 'null');
       if (raw?.url && raw?.anonKey) {
         return { url: raw.url.replace(/\/+$/, ''), anonKey: raw.anonKey.trim(), source: 'local' };
       }
     } catch {}
+    const fileCfg = window.VICTORY_FTM_CONFIG || {};
+    if (fileCfg.SUPABASE_URL && fileCfg.SUPABASE_ANON_KEY) {
+      return {
+        url: String(fileCfg.SUPABASE_URL).replace(/\/+$/, ''),
+        anonKey: String(fileCfg.SUPABASE_ANON_KEY).trim(),
+        source: 'config.js'
+      };
+    }
     return null;
   };
 
   const saveLocalConfig = (url, anonKey) => {
     const clean = { url: (url || '').trim().replace(/\/+$/, ''), anonKey: (anonKey || '').trim() };
-    if (!clean.url || !clean.anonKey) {
-      localStorage.removeItem(CLOUD_CFG_KEY);
-    } else {
-      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(clean));
-    }
+    try {
+      if (!clean.url || !clean.anonKey) localStorage.removeItem(CLOUD_CFG_KEY);
+      else localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(clean));
+    } catch {}
   };
 
   const getSession = () => {
@@ -61,51 +67,170 @@
     } catch {}
   };
 
+  const isSessionExpired = (sess) => {
+    if (!sess?.access_token) return true;
+    if (!sess.expires_at) return false;
+    return Date.now() >= (Number(sess.expires_at) - 30000);
+  };
+
   const headers = (cfg, useAuth = false) => {
     const h = {
       'apikey': cfg.anonKey,
       'Content-Type': 'application/json'
     };
     const sess = getSession();
-    h['Authorization'] = `Bearer ${(useAuth && sess?.access_token) ? sess.access_token : cfg.anonKey}`;
+    // Only send Authorization: Bearer when we have a real JWT.
+    // New Supabase sb_publishable_... keys MUST NOT be sent as Bearer JWTs.
+    if (useAuth && sess?.access_token) {
+      h['Authorization'] = `Bearer ${sess.access_token}`;
+    } else if (!useAuth && isJwt(cfg.anonKey)) {
+      h['Authorization'] = `Bearer ${cfg.anonKey}`;
+    }
     return h;
   };
 
-  const request = async (path, opts = {}) => {
+  const parseError = async (res) => {
+    let msg = `HTTP ${res.status}`;
+    let code = '';
+    try {
+      const body = await res.json();
+      code = body.code || body.error_code || '';
+      msg = body.message || body.msg || body.error_description || body.hint || body.error || msg;
+    } catch {
+      try {
+        const txt = await res.text();
+        if (txt) msg = txt.slice(0, 180);
+      } catch {}
+    }
+    const err = new Error(msg);
+    err.status = res.status;
+    err.code = code;
+    return err;
+  };
+
+  const friendlyError = (err) => {
+    const m = String(err?.message || '').toLowerCase();
+    const c = String(err?.code || '').toUpperCase();
+    if (c === 'PGRST205' || m.includes('could not find the table') || m.includes('does not exist') || m.includes('get_my_unlock_state')) {
+      return 'Supabase database tables abhi nahi bane hain. SQL Editor me supabase-setup.sql paste karke Run karo.';
+    }
+    if (m.includes('row-level security') || m.includes('violates row-level security') || err?.status === 403) {
+      return 'Permission denied! Apna Supabase Auth user UUID public.admin_users table me add karo.';
+    }
+    if (m.includes('jwt expired') || (err?.status === 401 && m.includes('jwt'))) {
+      return 'Owner login expire ho gaya. Admin se dubara sign in karo.';
+    }
+    if (m.includes('invalid login credentials')) {
+      return 'Email ya password galat hai. Supabase → Authentication → Users check karo.';
+    }
+    if (m.includes('email not confirmed')) {
+      return 'Email verify nahi hua. Supabase → Users me "Auto Confirm" enable karo.';
+    }
+    if (m.includes('failed to fetch') || m.includes('networkerror')) {
+      return 'Internet ya Supabase project unreachable hai. Check karo ki Supabase project paused nahi hai.';
+    }
+    return err?.message || 'Unknown error';
+  };
+
+  let refreshingPromise = null;
+
+  const refreshSession = async () => {
+    if (refreshingPromise) return refreshingPromise;
+    const cfg = getConfig();
+    const sess = getSession();
+    if (!cfg || !sess?.refresh_token) return null;
+
+    refreshingPromise = (async () => {
+      try {
+        const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: headers(cfg, false),
+          body: JSON.stringify({ refresh_token: sess.refresh_token })
+        });
+        if (!res.ok) {
+          saveSession(null);
+          return null;
+        }
+        const data = await res.json();
+        const next = {
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          user: data.user,
+          expires_at: Date.now() + ((data.expires_in || 3600) * 1000)
+        };
+        saveSession(next);
+        return next;
+      } catch {
+        return null;
+      } finally {
+        refreshingPromise = null;
+      }
+    })();
+
+    return refreshingPromise;
+  };
+
+  const request = async (path, opts = {}, retried = false) => {
     const cfg = getConfig();
     if (!cfg) throw new Error('Cloud backend not configured');
+
+    if (opts.auth && isSessionExpired(getSession())) {
+      await refreshSession();
+    }
+
     const res = await fetch(`${cfg.url}${path}`, {
       ...opts,
       headers: { ...headers(cfg, !!opts.auth), ...(opts.headers || {}) }
     });
-    if (!res.ok) {
-      let msg = `HTTP ${res.status}`;
-      try {
-        const body = await res.json();
-        msg = body.msg || body.message || body.error_description || body.error || msg;
-      } catch {}
-      throw new Error(msg);
+
+    if (res.status === 401 && opts.auth && !retried) {
+      const refreshed = await refreshSession();
+      if (refreshed) return request(path, opts, true);
     }
+
+    if (!res.ok) {
+      throw await parseError(res);
+    }
+
     const text = await res.text();
     return text ? JSON.parse(text) : null;
   };
 
-  /* Generate a genuinely blurred low-res preview JPEG so clear Prime screenshots are never exposed to the public */
+  /* Multi-pass downscale + upscale blur works reliably on ALL Android WebViews
+   * (even older WebViews that ignore ctx.filter = 'blur(...)').
+   * Genuinely destroys readable player names so locked Prime screenshots are safe!
+   */
   const makeBlurredPreview = (dataUrl) => new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const w = 180;
-      const h = Math.max(220, Math.round((img.height / img.width) * w));
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.filter = 'blur(12px)';
-      ctx.drawImage(img, -16, -16, w + 32, h + 32);
-      ctx.filter = 'none';
-      ctx.fillStyle = 'rgba(8, 18, 74, 0.25)';
-      ctx.fillRect(0, 0, w, h);
-      resolve(c.toDataURL('image/jpeg', 0.6));
+      try {
+        const w = 180;
+        const h = Math.max(220, Math.round((img.height / img.width) * w));
+
+        // Step 1: extreme downscale destroys all text/faces
+        const small = document.createElement('canvas');
+        small.width = 14;
+        small.height = Math.max(18, Math.round((h / w) * 14));
+        const sctx = small.getContext('2d');
+        sctx.imageSmoothingEnabled = true;
+        sctx.drawImage(img, 0, 0, small.width, small.height);
+
+        // Step 2: smooth upscale back to preview dimensions
+        const out = document.createElement('canvas');
+        out.width = w;
+        out.height = h;
+        const octx = out.getContext('2d');
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = 'high';
+        octx.drawImage(small, 0, 0, w, h);
+
+        // Step 3: extra soft overlay tint
+        octx.fillStyle = 'rgba(8, 18, 74, 0.28)';
+        octx.fillRect(0, 0, w, h);
+        resolve(out.toDataURL('image/jpeg', 0.6));
+      } catch {
+        resolve('');
+      }
     };
     img.onerror = () => resolve('');
     img.src = dataUrl;
@@ -117,17 +242,58 @@
     saveLocalConfig,
     getBuyerToken,
     getSession,
+    friendlyError,
     isAdminSignedIn: () => !!getSession()?.access_token,
     signOut: () => saveSession(null),
     makeBlurredPreview,
+
+    async testConnection() {
+      const cfg = getConfig();
+      if (!cfg) return { ok: false, state: 'unconfigured', message: 'Supabase URL/key set nahi hai.' };
+      try {
+        await request('/rest/v1/teams?select=id&limit=1');
+        await request('/rest/v1/settings?select=id&limit=1');
+        return { ok: true, state: 'ready', message: 'Supabase live & ready!' };
+      } catch (err) {
+        const m = String(err?.message || '').toLowerCase();
+        const c = String(err?.code || '').toUpperCase();
+        if (c === 'PGRST205' || m.includes('could not find the table') || m.includes('does not exist')) {
+          return { ok: false, state: 'tables_missing', message: friendlyError(err), raw: err.message };
+        }
+        return { ok: false, state: 'error', message: friendlyError(err), raw: err.message };
+      }
+    },
 
     async signInAdmin(email, password) {
       const data = await request('/auth/v1/token?grant_type=password', {
         method: 'POST',
         body: JSON.stringify({ email, password })
       });
-      saveSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+      const sess = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        user: data.user,
+        expires_at: Date.now() + ((data.expires_in || 3600) * 1000)
+      };
+      saveSession(sess);
+      // Verify the user is actually allowlisted in admin_users
+      try {
+        const rows = await request('/rest/v1/admin_users?select=user_id&limit=1', { auth: true });
+        if (!Array.isArray(rows) || rows.length === 0) {
+          console.warn('Signed in, but user UUID not yet found in public.admin_users');
+        }
+      } catch {}
       return data;
+    },
+
+    async checkIsAdmin() {
+      if (!getSession()?.access_token) return false;
+      try {
+        const res = await request('/rest/v1/rpc/is_admin', { method: 'POST', auth: true, body: '{}' });
+        return res === true;
+      } catch {
+        return false;
+      }
     },
 
     async fetchPublicData() {
@@ -180,7 +346,7 @@
     async fetchUnlockedImage(teamId) {
       return request('/rest/v1/rpc/get_unlocked_team_image', {
         method: 'POST',
-        auth: getSession()?.access_token ? true : false,
+        auth: !!getSession()?.access_token,
         body: JSON.stringify({ p_team_id: teamId, p_buyer_token: getBuyerToken() })
       });
     },
@@ -248,12 +414,18 @@
       const row = created?.[0];
       if (!row?.id) throw new Error('Team insert returned no ID');
 
-      await request('/rest/v1/teams_private', {
-        method: 'POST',
-        auth: true,
-        headers: { 'Prefer': 'return=minimal' },
-        body: JSON.stringify({ team_id: row.id, hd_image: hdImage })
-      });
+      try {
+        await request('/rest/v1/teams_private', {
+          method: 'POST',
+          auth: true,
+          headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ team_id: row.id, hd_image: hdImage })
+        });
+      } catch (err) {
+        // Clean up orphan metadata row if private image insert fails
+        try { await request(`/rest/v1/teams?id=eq.${encodeURIComponent(row.id)}`, { method: 'DELETE', auth: true }); } catch {}
+        throw err;
+      }
       return row.id;
     },
 

@@ -477,6 +477,9 @@
   let state = loadState();
   let unlockedIds = loadUnlocked();
   let cloudPendingTargets = [];
+  let cloudHealth = 'unknown'; // 'unknown' | 'ready' | 'tables_missing' | 'error'
+  let cloudHealthMsg = '';
+  let forceDemoMode = false;
   let activeFilter = 'all';
   let searchQuery = '';
   let adminAuthenticated = false;
@@ -487,12 +490,27 @@
   let lightboxCurrentName = '';
 
   const cloud = () => window.VictoryCloud || null;
-  const isCloudMode = () => !!(cloud() && cloud().isConfigured());
+  const isCloudMode = () => !forceDemoMode && !!(cloud() && cloud().isConfigured());
+  const friendlyErr = (err) => cloud()?.friendlyError ? cloud().friendlyError(err) : (err?.message || 'Error');
+
+  const copySqlSetup = async () => {
+    try {
+      const res = await fetch('./supabase-setup.sql');
+      if (!res.ok) throw new Error('SQL file load failed');
+      const sql = await res.text();
+      await navigator.clipboard.writeText(sql);
+      toast('SQL copied! Supabase → SQL Editor me paste karke Run karo.', 'success');
+    } catch {
+      toast('Open github.com/kolr33291-ops/victory-ftm → supabase-setup.sql', 'info');
+    }
+  };
 
   const syncFromCloud = async (silent = false) => {
-    if (!isCloudMode()) return;
+    if (!cloud() || !cloud().isConfigured() || forceDemoMode) return;
     try {
       const data = await cloud().fetchPublicData();
+      cloudHealth = 'ready';
+      cloudHealthMsg = 'Connected live to Supabase!';
       state.teams = data.teams;
       state.settings = { ...state.settings, ...data.settings };
       unlockedIds = data.unlockedIds || [];
@@ -503,14 +521,30 @@
       renderAll();
       if (!silent) toast('Synced live from Supabase!', 'success');
     } catch (err) {
-      if (!silent) toast('Cloud sync error: ' + err.message, 'error');
+      const m = String(err?.message || '').toLowerCase();
+      const c = String(err?.code || '').toUpperCase();
+      cloudHealth = (c === 'PGRST205' || m.includes('could not find the table') || m.includes('does not exist') || m.includes('get_my_unlock_state'))
+        ? 'tables_missing'
+        : 'error';
+      cloudHealthMsg = friendlyErr(err);
+      if (!silent) toast(cloudHealthMsg, 'error');
     }
+  };
+
+  // Native Android APK back-button hook: returns true if a modal was closed
+  window.VictoryFTMCloseTopModal = () => {
+    const openModals = $$('.modal-backdrop:not(.hidden)');
+    if (openModals.length) {
+      closeModal(openModals[openModals.length - 1].id);
+      return true;
+    }
+    return false;
   };
 
   const isTeamUnlocked = (team) => team.tier === 'free' || unlockedIds.includes(team.id) || unlockedIds.includes('PASS_ALL');
 
-  const hasPendingRequest = (teamId) => isCloudMode()
-   ? cloudPendingTargets.includes(teamId)
+  const hasPendingRequest = (teamId) => isCloudMode() && cloudHealth === 'ready'
+    ? cloudPendingTargets.includes(teamId)
     : state.requests.some(r => r.targetId === teamId && r.status === 'pending');
 
   /* ---------- Theme ---------- */
@@ -823,19 +857,30 @@
 
     const cfg = cloud()?.getConfig();
     const pill = $('#cloud-status-pill');
+    const diag = $('#cloud-diag-msg');
     if (pill) {
-      if (cfg) {
-        pill.className = 'pill-unlocked';
-        pill.textContent = cfg.source === 'config.js' ? 'LIVE (config.js)' : 'LIVE (CONNECTED)';
+      if (cfg && !forceDemoMode) {
+        if (cloudHealth === 'ready') {
+          pill.className = 'pill-unlocked';
+          pill.textContent = 'LIVE CONNECTED';
+        } else if (cloudHealth === 'tables_missing') {
+          pill.className = 'pill-pending';
+          pill.textContent = 'SQL SETUP NEEDED';
+        } else {
+          pill.className = 'pill-pending';
+          pill.textContent = cfg.source === 'config.js' ? 'CONFIGURED' : 'LOCAL KEYS';
+        }
         $('#cloud-url-input').value = cfg.url;
         $('#cloud-key-input').value = cfg.anonKey;
         $('#cloud-disconnect-btn').classList.toggle('hidden', cfg.source === 'config.js');
+        if (diag) diag.textContent = cloudHealthMsg || '';
       } else {
         pill.className = 'pill-pending';
         pill.textContent = 'LOCAL DEMO';
-        $('#cloud-url-input').value = '';
-        $('#cloud-key-input').value = '';
+        $('#cloud-url-input').value = cfg?.url || '';
+        $('#cloud-key-input').value = cfg?.anonKey || '';
         $('#cloud-disconnect-btn').classList.add('hidden');
+        if (diag) diag.textContent = forceDemoMode ? 'Using Local Demo Mode right now.' : '';
       }
     }
   };
@@ -847,9 +892,12 @@
     $('#team-price').disabled = false;
     $('#team-form-heading').textContent = 'Add New Team Screenshot';
     $('#save-team-btn').textContent = 'Publish Team Card';
+    $('#save-team-btn').disabled = false;
     $('#cancel-edit-btn').classList.add('hidden');
     $('#team-upload-preview-wrap').classList.add('hidden');
     $('#team-image-status').textContent = 'Upload real fantasy app screenshot (auto-compressed)';
+    const fileInput = $('#team-image-input');
+    if (fileInput) fileInput.value = '';
     pendingTeamImage = '';
   };
 
@@ -1142,13 +1190,16 @@
     $('#team-image-input').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      $('#team-image-status').textContent = 'Compressing screenshot...';
       try {
-        pendingTeamImage = await compressImageFile(file, 900, 0.8);
+        pendingTeamImage = await compressImageFile(file, 800, 0.74);
         $('#team-upload-preview').src = pendingTeamImage;
         $('#team-upload-preview-wrap').classList.remove('hidden');
         $('#team-image-status').textContent = `Ready: ${file.name}`;
       } catch {
-        toast('Could not load screenshot image.', 'error');
+        pendingTeamImage = '';
+        $('#team-image-status').textContent = 'Could not read image. Try JPG or PNG screenshot.';
+        toast('Image read nahi ho saki. JPG ya PNG screenshot try karo.', 'error');
       }
     });
 
@@ -1157,6 +1208,7 @@
     // Add / Edit Team Submit
     $('#team-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const saveBtn = $('#save-team-btn');
       const editId = $('#team-edit-id').value;
       const match = $('#team-match').value.trim();
       const league = $('#team-league').value.trim();
@@ -1167,15 +1219,25 @@
       const kickoff = $('#team-kickoff').value.trim();
       const note = $('#team-note').value.trim();
 
+      if (!match || !league) {
+        toast('Match Title aur League bharna zaroori hai.', 'error');
+        return;
+      }
+
       if (editId) {
         if (isCloudMode()) {
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Saving...';
           try {
             await cloud().updateTeam(editId, { match, league, sport, contest, tier, price, kickoff, note }, pendingTeamImage || null);
             resetTeamForm();
             await syncFromCloud(true);
             toast('Team updated live!', 'success');
           } catch (err) {
-            toast('Update failed: ' + err.message, 'error');
+            toast(friendlyErr(err), 'error');
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = editId ? 'Save Changes' : 'Publish Team Card';
           }
           return;
         }
@@ -1186,10 +1248,11 @@
             match, league, sport, contest, tier, price, kickoff, note,
             image: pendingTeamImage || state.teams[idx].image
           };
-          saveState();
-          resetTeamForm();
-          renderAll();
-          toast('Team updated!', 'success');
+          if (saveState()) {
+            resetTeamForm();
+            renderAll();
+            toast('Team updated!', 'success');
+          }
         }
         return;
       }
@@ -1206,13 +1269,18 @@
       });
 
       if (isCloudMode()) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Publishing Live...';
         try {
           await cloud().createTeam({ match, league, sport, contest, tier, price, kickoff, note }, image);
           resetTeamForm();
           await syncFromCloud(true);
-          toast('Team screenshot published live!', 'success');
+          toast('Team screenshot LIVE publish ho gaya!', 'success');
         } catch (err) {
-          toast('Publish failed: ' + err.message, 'error');
+          toast(friendlyErr(err), 'error');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Publish Team Card';
         }
         return;
       }
@@ -1465,29 +1533,57 @@
       toast('Request history cleared');
     });
 
-    // Cloud Backend Connect / Disconnect
+    // Cloud Backend Connect / Test / Disconnect
     $('#cloud-config-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const url = $('#cloud-url-input').value.trim();
       const key = $('#cloud-key-input').value.trim();
       if (!url || !key) {
-        toast('Enter both Supabase Project URL and Anon Key.', 'error');
+        toast('Enter both Supabase Project URL and Publishable/Anon Key.', 'error');
         return;
       }
       cloud().saveLocalConfig(url, key);
+      forceDemoMode = false;
       adminAuthenticated = false;
       cloud().signOut();
-      closeModal('admin-modal');
-      await syncFromCloud(false);
+      const res = await cloud().testConnection();
+      cloudHealth = res.state;
+      cloudHealthMsg = res.message;
+      populateSettingsForm();
+      if (res.ok) {
+        closeModal('admin-modal');
+        await syncFromCloud(false);
+      } else {
+        toast(res.message, 'error');
+      }
+    });
+
+    $('#cloud-test-btn')?.addEventListener('click', async () => {
+      const btn = $('#cloud-test-btn');
+      btn.disabled = true;
+      btn.textContent = 'Testing...';
+      try {
+        const res = await cloud().testConnection();
+        cloudHealth = res.state;
+        cloudHealthMsg = res.message;
+        populateSettingsForm();
+        toast(res.message, res.ok ? 'success' : 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Test Connection';
+      }
     });
 
     $('#cloud-disconnect-btn')?.addEventListener('click', () => {
       cloud().saveLocalConfig('', '');
       cloud().signOut();
+      forceDemoMode = false;
       adminAuthenticated = false;
       unlockedIds = loadUnlocked();
       state = loadState();
       cloudPendingTargets = [];
+      cloudHealth = 'unknown';
+      cloudHealthMsg = '';
       renderAll();
       populateSettingsForm();
       toast('Switched back to Local Demo mode');
@@ -1536,7 +1632,7 @@
     });
   };
 
-    /* ---------- Init ---------- */
+  /* ---------- Init ---------- */
   const init = () => {
     const savedTheme = (() => {
       try { return localStorage.getItem(THEME_KEY); } catch { return null; }
