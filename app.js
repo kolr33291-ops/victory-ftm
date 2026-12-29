@@ -510,4 +510,479 @@
   const isTeamUnlocked = (team) => team.tier === 'free' || unlockedIds.includes(team.id) || unlockedIds.includes('PASS_ALL');
 
   const hasPendingRequest = (teamId) => isCloudMode()
-   
+   ? cloudPendingTargets.includes(teamId)
+    : state.requests.some(r => r.targetId === teamId && r.status === 'pending');
+
+  /* ---------- Theme ---------- */
+  const applyTheme = (theme) => {
+    document.documentElement.setAttribute('data-theme', theme);
+    $('#theme-icon-moon').classList.toggle('hidden', theme === 'dark');
+    $('#theme-icon-sun').classList.toggle('hidden', theme !== 'dark');
+    try { localStorage.setItem(THEME_KEY, theme); } catch {}
+  };
+
+  /* ---------- Modal Helpers ---------- */
+  const openModal = (id) => {
+    const el = $('#' + id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  };
+
+  const closeModal = (id) => {
+    const el = $('#' + id);
+    if (!el) return;
+    el.classList.add('hidden');
+    if ($$('.modal-backdrop:not(.hidden)').length === 0) {
+      document.body.style.overflow = '';
+    }
+  };
+
+  /* ---------- Rendering Public UI ---------- */
+  const renderSettingsUI = () => {
+    const s = state.settings;
+    $('#notice-text').textContent = s.notice || 'New Prime Team Screenshots uploaded before match kickoff.';
+    $('#hero-pass-price').textContent = formatINR(s.passPrice);
+    $('#pass-title').textContent = s.passTitle || 'Victory FTM Weekly Prime Pass';
+    $('#pass-price-display').textContent = formatINR(s.passPrice);
+
+    const waClean = (s.whatsapp || '').replace(/\D/g, '');
+    const waHref = waClean ? `https://wa.me/${waClean}?text=${encodeURIComponent('Hi Victory FTM, I want to enquire about Prime Team screenshots.')}` : '#';
+    const tgHref = s.telegram || '#';
+
+    ['#hero-whatsapp-link', '#footer-whatsapp-link'].forEach(sel => {
+      const a = $(sel);
+      a.href = waHref;
+      a.classList.toggle('hidden', !waClean);
+    });
+    ['#hero-telegram-link', '#footer-telegram-link'].forEach(sel => {
+      const a = $(sel);
+      a.href = tgHref;
+      a.classList.toggle('hidden', !s.telegram);
+    });
+
+    $('#pin-helper-text').classList.toggle('hidden', s.adminPin !== DEFAULT_PIN);
+  };
+
+  const renderStats = () => {
+    const total = state.teams.length;
+    const primeTeams = state.teams.filter(t => t.tier === 'prime');
+    const minPrice = primeTeams.length
+      ? Math.min(...primeTeams.map(t => Number(t.price) || 0))
+      : state.settings.defaultPrice;
+
+    $('#stat-total-teams').textContent = String(total);
+    $('#stat-prime-teams').textContent = String(primeTeams.length);
+    $('#stat-min-price').textContent = formatINR(minPrice);
+
+    const unlockedCount = state.teams.filter(t => t.tier === 'prime' && isTeamUnlocked(t)).length;
+    $('#unlocked-count').textContent = String(unlockedCount);
+
+    const pendingCount = state.requests.filter(r => r.status === 'pending').length;
+    $('#admin-pending-count').textContent = String(pendingCount);
+    $('#pending-dot').classList.toggle('hidden', pendingCount === 0);
+  };
+
+  const renderTeamsGrid = () => {
+    const grid = $('#teams-grid');
+    const empty = $('#empty-state');
+    const q = searchQuery.trim().toLowerCase();
+
+    const filtered = [...state.teams]
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .filter(team => {
+        if (activeFilter === 'prime' && team.tier !== 'prime') return false;
+        if (activeFilter === 'free' && team.tier !== 'free') return false;
+        if (activeFilter === 'unlocked' && !isTeamUnlocked(team)) return false;
+        if ((activeFilter === 'Football' || activeFilter === 'Cricket') && team.sport !== activeFilter) return false;
+        if (q) {
+          const hay = `${team.match} ${team.league} ${team.contest} ${team.sport} ${team.note || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+    if (!filtered.length) {
+      grid.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+
+    grid.innerHTML = filtered.map(team => {
+      const unlocked = isTeamUnlocked(team);
+      const pending = !unlocked && hasPendingRequest(team.id);
+      const badgeHtml = team.tier === 'free'
+        ? '<span class="pill-free">FREE</span>'
+        : unlocked
+          ? '<span class="pill-unlocked">UNLOCKED</span>'
+          : pending
+            ? '<span class="pill-pending">PENDING</span>'
+            : '<span class="pill-prime">PRIME</span>';
+
+      const priceHtml = team.tier === 'free'
+        ? '<div class="price-block"><span class="price-label">Access</span><strong class="price-val free">Free</strong></div>'
+        : unlocked
+          ? '<div class="price-block"><span class="price-label">Status</span><strong class="price-val free">Ready</strong></div>'
+          : `<div class="price-block"><span class="price-label">Team Price</span><strong class="price-val">${formatINR(team.price)}</strong></div>`;
+
+      const ctaBtn = unlocked
+        ? `<button type="button" class="btn btn-navy btn-sm" data-action="view" data-id="${esc(team.id)}">View HD Team</button>`
+        : pending
+          ? `<button type="button" class="btn btn-outline btn-sm" data-action="pay" data-id="${esc(team.id)}">Proof Sent</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" data-action="pay" data-id="${esc(team.id)}">Unlock ${formatINR(team.price)}</button>`;
+
+      return `
+        <article class="team-card" data-team-id="${esc(team.id)}">
+          <div class="card-top-bar">
+            <span class="badge-sport">${esc(team.sport)}</span>
+            ${badgeHtml}
+          </div>
+          <div class="card-media ${unlocked ? '' : 'locked'}" data-action="${unlocked ? 'view' : 'pay'}" data-id="${esc(team.id)}">
+            <img class="card-screenshot" src="${esc(team.image)}" alt="${esc(team.match)} fantasy team screenshot" loading="lazy" />
+            ${unlocked ? '' : `
+              <div class="lock-overlay">
+                <div class="lock-icon-circle" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <strong>${pending ? 'VERIFICATION PENDING' : 'PRIME TEAM LOCKED'}</strong>
+                <span>${pending ? 'Tap to view QR or ping WhatsApp' : `Pay ${formatINR(team.price)} via QR to unlock`}</span>
+              </div>
+            `}
+          </div>
+          <div class="card-body">
+            <div class="card-meta-row">
+              <span>${esc(team.league)}</span>
+              <span class="card-contest">${esc(team.contest)}</span>
+            </div>
+            <h3 class="card-title">${esc(team.match)}</h3>
+            <p class="card-kickoff">${esc(team.kickoff || 'Lineup updated before match')}</p>
+            ${team.note ? `<p class="card-note">${esc(team.note)}</p>` : ''}
+            <div class="card-footer">
+              ${priceHtml}
+              ${ctaBtn}
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  };
+
+  const renderAll = () => {
+    renderSettingsUI();
+    renderStats();
+    renderTeamsGrid();
+    if (adminAuthenticated && !$('#admin-modal').classList.contains('hidden')) {
+      renderAdminTeams();
+      renderAdminRequests();
+      populateSettingsForm();
+    }
+  };
+
+  /* ---------- Lightbox ---------- */
+  const openLightbox = (title, meta, imgUrl, note = '') => {
+    $('#lightbox-title').textContent = title;
+    $('#lightbox-meta').textContent = meta;
+    $('#lightbox-img').src = imgUrl;
+    $('#lightbox-note').textContent = note;
+    lightboxCurrentUrl = imgUrl;
+    lightboxCurrentName = title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-victory-ftm.jpg';
+    openModal('lightbox-modal');
+  };
+
+  /* ---------- Payment Modal ---------- */
+  const openPaymentModal = (target) => {
+    currentPayTarget = target;
+    pendingProofImage = '';
+    $('#payment-proof-form').reset();
+    $('#proof-file-status').textContent = 'Attach screenshot for faster verification';
+
+    const s = state.settings;
+    const isDemoQr = !s.qrImage;
+    const qrSrc = s.qrImage || createDemoQrDataUrl(s.upiId, s.payeeName);
+
+    $('#payment-title').textContent = target.title;
+    $('#payment-match-meta').textContent = target.meta;
+    $('#payment-amount').textContent = formatINR(target.amount);
+    $('#payment-qr-img').src = qrSrc;
+    $('#payment-payee-name').textContent = s.payeeName || 'Victory FTM';
+    $('#payment-upi-id').textContent = s.upiId || 'victoryftm@upi';
+    $('#demo-qr-warning').classList.toggle('hidden', !isDemoQr);
+
+    const upiIntent = `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.payeeName || 'Victory FTM')}&am=${encodeURIComponent(target.amount)}&cu=INR&tn=${encodeURIComponent('Victory FTM ' + target.title)}`;
+    $('#upi-intent-btn').href = upiIntent;
+
+    updateWhatsAppProofLink();
+    openModal('payment-modal');
+  };
+
+  const updateWhatsAppProofLink = () => {
+    if (!currentPayTarget) return;
+    const waClean = (state.settings.whatsapp || '').replace(/\D/g, '');
+    const btn = $('#send-whatsapp-proof-btn');
+    if (!waClean) {
+      btn.classList.add('hidden');
+      return;
+    }
+    btn.classList.remove('hidden');
+    const name = $('#proof-name').value.trim() || 'Buyer';
+    const utr = $('#proof-utr').value.trim() || '(enter UTR)';
+    const msg = `Hi Victory FTM! I paid ${formatINR(currentPayTarget.amount)} for "${currentPayTarget.title}".\nName: ${name}\nUTR: ${utr}\nPlease unlock my Prime team screenshot.`;
+    btn.href = `https://wa.me/${waClean}?text=${encodeURIComponent(msg)}`;
+  };
+
+  /* ---------- Admin Panel Rendering ---------- */
+  const renderAdminTeams = () => {
+    const container = $('#admin-teams-list');
+    if (!state.teams.length) {
+      container.innerHTML = '<p class="form-hint">No teams posted yet. Use the form to add your first screenshot.</p>';
+      return;
+    }
+
+    container.innerHTML = [...state.teams]
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .map(t => {
+        const unlocked = isTeamUnlocked(t);
+        return `
+          <div class="admin-team-row" data-admin-id="${esc(t.id)}">
+            <img class="admin-thumb" src="${esc(t.image)}" alt="${esc(t.match)}" />
+            <div class="admin-row-info">
+              <strong>${esc(t.match)} &bull; ${esc(t.contest)}</strong>
+              <span>${esc(t.league)} (${esc(t.sport)}) &bull; ${t.tier === 'free' ? 'Free' : `Prime (${unlocked ? 'Unlocked' : 'Locked'})`}</span>
+            </div>
+            <div class="admin-row-controls">
+              ${t.tier === 'prime' ? `
+                <div class="inline-price-editor">
+                  <span>&#8377;</span>
+                  <input type="number" min="1" max="99999" value="${esc(t.price)}" data-price-input="${esc(t.id)}" aria-label="Price for ${esc(t.match)}" />
+                  <button type="button" class="btn btn-navy btn-xs" data-admin-action="save-price" data-id="${esc(t.id)}">Set</button>
+                </div>
+              ` : '<span class="pill-free">FREE</span>'}
+              <div class="admin-row-btns">
+                ${t.tier === 'prime' ? `<button type="button" class="btn btn-outline btn-xs" data-admin-action="toggle-unlock" data-id="${esc(t.id)}">${unlocked ? 'Lock' : 'Unlock'}</button>` : ''}
+                <button type="button" class="btn btn-outline btn-xs" data-admin-action="edit" data-id="${esc(t.id)}">Edit</button>
+                <button type="button" class="btn btn-danger-outline btn-xs" data-admin-action="delete" data-id="${esc(t.id)}">Del</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+  };
+
+  const renderAdminRequests = () => {
+    const container = $('#admin-requests-list');
+    if (!state.requests.length) {
+      container.innerHTML = '<p class="form-hint">No payment proof requests submitted yet. When a user submits UTR from the QR modal, it shows up here for approval.</p>';
+      return;
+    }
+
+    container.innerHTML = [...state.requests]
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .map(r => {
+        const pill = r.status === 'approved'
+          ? '<span class="pill-unlocked">Approved</span>'
+          : r.status === 'rejected'
+            ? '<span class="pill-prime" style="background:#ef4444;color:#fff">Rejected</span>'
+            : '<span class="pill-pending">Pending</span>';
+
+        return `
+          <div class="request-row">
+            ${r.proofImage ? `<img class="req-proof-thumb" src="${esc(r.proofImage)}" alt="Payment proof" data-admin-action="view-proof" data-id="${esc(r.id)}" />` : ''}
+            <div class="req-meta">
+              <strong>${esc(r.targetTitle)} &bull; ${formatINR(r.amount)} ${pill}</strong>
+              <span>Buyer: ${esc(r.name)} (${esc(r.contact)})</span>
+              <span>UTR: <code>${esc(r.utr)}</code> &bull; ${esc(new Date(r.createdAt).toLocaleString())}</span>
+            </div>
+            <div class="req-actions">
+              ${r.status === 'pending' ? `
+                <button type="button" class="btn btn-primary btn-xs" data-admin-action="approve-req" data-id="${esc(r.id)}">Approve</button>
+                <button type="button" class="btn btn-danger-outline btn-xs" data-admin-action="reject-req" data-id="${esc(r.id)}">Reject</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+  };
+
+  const populateSettingsForm = () => {
+    const s = state.settings;
+    $('#set-upi-id').value = s.upiId || '';
+    $('#set-payee-name').value = s.payeeName || '';
+    $('#set-default-price').value = s.defaultPrice || 99;
+    $('#set-pass-price').value = s.passPrice || 299;
+    $('#set-pass-title').value = s.passTitle || '';
+    $('#set-whatsapp').value = s.whatsapp || '';
+    $('#set-telegram').value = s.telegram || '';
+    $('#set-notice').value = s.notice || '';
+    $('#set-pin').value = '';
+    $('#bulk-price-input').value = s.defaultPrice || 99;
+
+    const qrSrc = s.qrImage || createDemoQrDataUrl(s.upiId, s.payeeName);
+    $('#admin-qr-img').src = qrSrc;
+    $('#clear-qr-btn').classList.toggle('hidden', !s.qrImage);
+
+    const cfg = cloud()?.getConfig();
+    const pill = $('#cloud-status-pill');
+    if (pill) {
+      if (cfg) {
+        pill.className = 'pill-unlocked';
+        pill.textContent = cfg.source === 'config.js' ? 'LIVE (config.js)' : 'LIVE (CONNECTED)';
+        $('#cloud-url-input').value = cfg.url;
+        $('#cloud-key-input').value = cfg.anonKey;
+        $('#cloud-disconnect-btn').classList.toggle('hidden', cfg.source === 'config.js');
+      } else {
+        pill.className = 'pill-pending';
+        pill.textContent = 'LOCAL DEMO';
+        $('#cloud-url-input').value = '';
+        $('#cloud-key-input').value = '';
+        $('#cloud-disconnect-btn').classList.add('hidden');
+      }
+    }
+  };
+
+  const resetTeamForm = () => {
+    $('#team-form').reset();
+    $('#team-edit-id').value = '';
+    $('#team-price').value = state.settings.defaultPrice || 99;
+    $('#team-price').disabled = false;
+    $('#team-form-heading').textContent = 'Add New Team Screenshot';
+    $('#save-team-btn').textContent = 'Publish Team Card';
+    $('#cancel-edit-btn').classList.add('hidden');
+    $('#team-upload-preview-wrap').classList.add('hidden');
+    $('#team-image-status').textContent = 'Upload real fantasy app screenshot (auto-compressed)';
+    pendingTeamImage = '';
+  };
+
+  /* ---------- Event Listeners ---------- */
+  const bindEvents = () => {
+    // Theme toggle
+    $('#theme-toggle-btn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    // Close modals via [data-close] or backdrop click
+    $$('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    $$('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) closeModal(bd.id);
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const openModals = $$('.modal-backdrop:not(.hidden)');
+        if (openModals.length) closeModal(openModals[openModals.length - 1].id);
+      }
+    });
+
+    // Filters & search
+    $$('.filter-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeFilter = tab.dataset.filter;
+        $$('.filter-tab').forEach(t => {
+          const isAct = t === tab;
+          t.classList.toggle('active', isAct);
+          t.setAttribute('aria-selected', String(isAct));
+        });
+        renderTeamsGrid();
+      });
+    });
+
+    $('#search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderTeamsGrid();
+    });
+
+    $('#reset-filters-btn').addEventListener('click', () => {
+      activeFilter = 'all';
+      searchQuery = '';
+      $('#search-input').value = '';
+      $$('.filter-tab').forEach(t => {
+        const isAct = t.dataset.filter === 'all';
+        t.classList.toggle('active', isAct);
+        t.setAttribute('aria-selected', String(isAct));
+      });
+      renderTeamsGrid();
+    });
+
+    $('#nav-unlocked-btn').addEventListener('click', () => {
+      activeFilter = 'unlocked';
+      $$('.filter-tab').forEach(t => {
+        const isAct = t.dataset.filter === 'unlocked';
+        t.classList.toggle('active', isAct);
+        t.setAttribute('aria-selected', String(isAct));
+      });
+      renderTeamsGrid();
+      $('#teams-section').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Prime Pass CTAs
+    const openPassPay = () => openPaymentModal({
+      type: 'pass',
+      targetId: 'PASS_ALL',
+      title: state.settings.passTitle || 'Weekly Prime Pass',
+      meta: 'Unlocks all Prime team screenshots on this browser',
+      amount: state.settings.passPrice || 299
+    });
+    $('#cta-prime-pass').addEventListener('click', openPassPay);
+    $('#buy-pass-btn').addEventListener('click', openPassPay);
+
+    // Card clicks (delegated)
+    $('#teams-grid').addEventListener('click', async (e) => {
+      const trigger = e.target.closest('[data-action]');
+      if (!trigger) return;
+      const team = state.teams.find(t => t.id === trigger.dataset.id);
+      if (!team) return;
+
+      if (trigger.dataset.action === 'view' && isTeamUnlocked(team)) {
+        let imgUrl = team.image;
+        if (isCloudMode() && team._cloud && team.tier === 'prime') {
+          try {
+            const hd = await cloud().fetchUnlockedImage(team.id);
+            if (!hd) {
+              toast('Not unlocked yet. Waiting for owner approval.', 'error');
+              return;
+            }
+            imgUrl = hd;
+          } catch (err) {
+            toast('Could not load HD screenshot: ' + err.message, 'error');
+            return;
+          }
+        }
+        openLightbox(
+          `${team.match} — ${team.contest}`,
+          `${team.league} • ${team.sport} • ${team.kickoff || ''}`,
+          imgUrl,
+          team.note || ''
+        );
+      } else {
+        openPaymentModal({
+          type: 'team',
+          targetId: team.id,
+          title: `${team.match} (${team.contest})`,
+          meta: `${team.league} • ${team.sport} • Prime Screenshot`,
+          amount: team.price
+        });
+      }
+    });
+
+    // Lightbox download
+    $('#lightbox-download-btn').addEventListener('click', () => {
+      if (!lightboxCurrentUrl) return;
+      const a = document.createElement('a');
+      a.href = lightboxCurrentUrl;
+      a.download = lightboxCurrentName || 'victory-ftm-team.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('Screenshot download started', 'success');
+    });
+
+    // Copy UPI ID
+    $('#copy-upi-btn').addEventListener('click', async () => {
+      const upi = state.settings.upiId || '';
+      try {
+        await navigator.clipboard.writeText(upi);
+        toast(`Copied UPI ID: ${upi}`, 'succ
