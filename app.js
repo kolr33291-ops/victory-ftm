@@ -56,6 +56,265 @@
     reader.readAsDataURL(file);
   });
 
+  /* Cached Victory FTM logo image for canvas auto-branding */
+  let cachedBrandLogo = null;
+  const loadBrandLogo = () => new Promise((resolve) => {
+    if (cachedBrandLogo && cachedBrandLogo.complete && cachedBrandLogo.naturalWidth > 0) {
+      resolve(cachedBrandLogo);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { cachedBrandLogo = img; resolve(img); };
+    img.onerror = () => resolve(null);
+    img.src = './assets/logo-192.png';
+  });
+
+  /* Bake tiled diagonal VICTORY FTM watermark directly into image pixels */
+  const drawDiagonalWatermark = (ctx, w, h, startY = 0, endY = h) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, startY, w, endY - startY);
+    ctx.clip();
+
+    const stepX = Math.max(210, Math.round(w * 0.42));
+    const stepY = Math.max(130, Math.round(h * 0.2));
+    ctx.translate(w / 2, (startY + endY) / 2);
+    ctx.rotate(-28 * Math.PI / 180);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const span = Math.max(w, h) * 1.4;
+    for (let y = -span; y <= span; y += stepY) {
+      const shift = (Math.round(y / stepY) % 2) * (stepX * 0.5);
+      for (let x = -span; x <= span; x += stepX) {
+        ctx.font = `800 ${Math.max(18, Math.round(w * 0.044))}px sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.shadowColor = 'rgba(8, 18, 74, 0.42)';
+        ctx.shadowBlur = 4;
+        ctx.fillText('VICTORY FTM  ★', x + shift, y);
+      }
+    }
+    ctx.restore();
+  };
+
+  /* Auto-transform any uploaded Dream11 / My11Circle screenshot into Victory FTM's UNIQUE branded frame */
+  const brandTeamScreenshot = (file, opts = {}) => new Promise((resolve, reject) => {
+    const {
+      match = 'MATCH PREVIEW',
+      league = 'Victory FTM',
+      contest = 'H2H / SL',
+      sport = 'Football',
+      autoFrame = true,
+      maskApp = true,
+      watermark = true,
+      maxW = 760,
+      quality = 0.78
+    } = opts;
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = async () => {
+        const logoImg = autoFrame ? await loadBrandLogo() : null;
+
+        // Smart crop top & bottom bars of Dream11/My11Circle when maskApp is ON
+        const cropTop = (autoFrame && maskApp) ? Math.round(img.height * 0.095) : 0;
+        const cropBot = (autoFrame && maskApp) ? Math.round(img.height * 0.07) : 0;
+        const srcH = Math.max(80, img.height - cropTop - cropBot);
+
+        if (!autoFrame) {
+          const scale = Math.min(1, maxW / img.width);
+          const cw = Math.round(img.width * scale);
+          const ch = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#08124a';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          if (watermark) drawDiagonalWatermark(ctx, cw, ch, 0, ch);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+          return;
+        }
+
+        const cw = Math.min(maxW, Math.max(540, img.width));
+        const padX = 12;
+        const headerH = 88;
+        const footerH = 48;
+        const innerW = cw - padX * 2;
+        const innerH = Math.round((srcH / img.width) * innerW);
+        const ch = headerH + innerH + footerH;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+
+        // Outer Victory FTM Navy & Gold Border
+        ctx.fillStyle = '#08124a';
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Header gradient
+        const hg = ctx.createLinearGradient(0, 0, cw, headerH);
+        hg.addColorStop(0, '#060d35');
+        hg.addColorStop(0.68, '#0c1f72');
+        hg.addColorStop(1, '#c41b30');
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, 0, cw, headerH);
+
+        // Accent gold & crimson bottom line
+        ctx.fillStyle = '#e5243b';
+        ctx.fillRect(0, headerH - 5, cw, 5);
+        ctx.fillStyle = '#f5b942';
+        ctx.fillRect(0, headerH - 5, Math.round(cw * 0.34), 5);
+
+        // Victory FTM Logo badge
+        const lx = 16;
+        const ly = 14;
+        const lr = 28;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(lx + lr, ly + lr, lr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f5b942';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        if (logoImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lx + lr, ly + lr, lr - 4, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(logoImg, lx + 4, ly + 4, (lr - 4) * 2, (lr - 4) * 2);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#08124a';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('VF', lx + lr, ly + lr);
+        }
+
+        // Match & League title
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 22px sans-serif';
+        ctx.fillText((match || 'MATCH').toUpperCase().slice(0, 22), lx + lr * 2 + 14, 38);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 12.5px sans-serif';
+        ctx.fillText(`${league}  •  ${sport.toUpperCase()}`.slice(0, 34), lx + lr * 2 + 14, 60);
+
+        // Right pill badge
+        const pillText = (contest || 'PRIME').toUpperCase().slice(0, 14);
+        ctx.font = '800 11px sans-serif';
+        const pillW = Math.max(82, ctx.measureText(pillText).width + 22);
+        ctx.fillStyle = '#f5b942';
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(cw - pillW - 16, 20, pillW, 24, 12) : ctx.rect(cw - pillW - 16, 20, pillW, 24);
+        ctx.fill();
+        ctx.fillStyle = '#1f1400';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pillText, cw - pillW / 2 - 16, 32.5);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.font = '700 10.5px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('VICTORY FTM OFFICIAL', cw - 16, 62);
+
+        // Draw cropped user screenshot inside gold-trimmed inner frame
+        ctx.fillStyle = '#0d3b27';
+        ctx.fillRect(padX, headerH, innerW, innerH);
+        ctx.drawImage(img, 0, cropTop, img.width, srcH, padX, headerH, innerW, innerH);
+
+        // Subtle gold side rules
+        ctx.strokeStyle = 'rgba(245, 185, 66, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(padX, headerH, innerW, innerH);
+
+        // Bake diagonal permanent watermark across screenshot area
+        if (watermark) {
+          drawDiagonalWatermark(ctx, cw, ch, headerH, headerH + innerH);
+        }
+
+        // Branded Footer Bar
+        const fy = headerH + innerH;
+        ctx.fillStyle = '#060d35';
+        ctx.fillRect(0, fy, cw, footerH);
+        ctx.fillStyle = '#e5243b';
+        ctx.fillRect(0, fy, cw, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VERIFIED BY VICTORY FTM  •  ESTD 2010', 18, fy + footerH / 2 + 1);
+        ctx.fillStyle = '#f5b942';
+        ctx.font = '800 11px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('UNIQUE LINEUP', cw - 18, fy + footerH / 2 + 1);
+
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* ---------- Kickoff Countdown Helpers (zero SQL change!) ---------- */
+  const splitKickoff = (raw = '') => {
+    const s = String(raw || '').trim();
+    if (s.includes('|')) {
+      const [isoPart, labelPart] = s.split('|');
+      const ms = Date.parse(isoPart);
+      if (!isNaN(ms)) return { targetMs: ms, label: labelPart.trim() || formatKickoffLabel(ms) };
+    }
+    const directMs = Date.parse(s);
+    if (!isNaN(directMs) && /^\d{4}-\d{2}-\d{2}/.test(s)) {
+      return { targetMs: directMs, label: formatKickoffLabel(directMs) };
+    }
+    return { targetMs: null, label: s || 'Lineup updated before kickoff' };
+  };
+
+  const formatKickoffLabel = (ms) => {
+    try {
+      return new Date(ms).toLocaleString('en-IN', {
+        day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true
+      }) + ' IST';
+    } catch {
+      return new Date(ms).toLocaleString();
+    }
+  };
+
+  const formatCountdown = (targetMs) => {
+    if (!targetMs) return null;
+    const diff = targetMs - Date.now();
+    if (diff <= 0) return { text: 'LIVE / CLOSED', cls: 'ended' };
+    const totalSec = Math.floor(diff / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hrs = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad2 = (n) => String(n).padStart(2, '0');
+    if (days > 0) return { text: `${days}d ${pad2(hrs)}h ${pad2(mins)}m`, cls: '' };
+    return { text: `${pad2(hrs)}h ${pad2(mins)}m ${pad2(secs)}s`, cls: diff <= 3600000 ? 'urgent' : '' };
+  };
+
+  const updateCountdowns = () => {
+    $$('[data-countdown-ms]').forEach(el => {
+      const ms = Number(el.dataset.countdownMs);
+      if (!ms) return;
+      const cd = formatCountdown(ms);
+      if (!cd) return;
+      const isTop = el.classList.contains('card-top-countdown');
+      el.className = `${isTop ? 'card-top-countdown' : 'countdown-pill'} ${cd.cls}`.trim();
+      el.textContent = isTop ? `⏱ ${cd.text}` : `⏱ ${cd.text === 'LIVE / CLOSED' ? cd.text : 'Starts in ' + cd.text}`;
+    });
+  };
+
   /* ---------- Demo QR Generator (Clearly labeled DEMO) ---------- */
   const createDemoQrDataUrl = (upiId = 'victoryftm@upi', payee = 'Victory FTM') => {
     const size = 360;
@@ -212,40 +471,68 @@
         const jerseyColor = p.t === 'A' ? teamAColor : teamBColor;
 
         // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.beginPath();
-        ctx.ellipse(x, y + 18, 20, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y + 19, 22, 6, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Jersey circle
+        // Unique Victory FTM Stylized V-Neck Jersey Icon
+        ctx.save();
+        ctx.translate(x, y - 2);
         ctx.fillStyle = jerseyColor;
-        ctx.beginPath();
-        ctx.arc(x, y, 20, 0, Math.PI * 2);
-        ctx.fill();
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-10, -18);
+        ctx.lineTo(-22, -10);
+        ctx.lineTo(-25, 0);
+        ctx.lineTo(-16, 4);
+        ctx.lineTo(-14, -4);
+        ctx.lineTo(-14, 18);
+        ctx.lineTo(14, 18);
+        ctx.lineTo(14, -4);
+        ctx.lineTo(16, 4);
+        ctx.lineTo(25, 0);
+        ctx.lineTo(22, -10);
+        ctx.lineTo(10, -18);
+        // V-neck cutout dip
+        ctx.lineTo(0, -10);
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
 
-        // Initials
-        ctx.fillStyle = jerseyColor === '#f8fafc' ? '#08124a' : '#ffffff';
-        ctx.font = 'bold 12px sans-serif';
+        // Collar trim
+        ctx.strokeStyle = (p.n === captain) ? '#f5b942' : 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-9, -18);
+        ctx.lineTo(0, -9);
+        ctx.lineTo(9, -18);
+        ctx.stroke();
+
+        // Initials printed on jersey
+        ctx.fillStyle = (jerseyColor === '#f8fafc' || jerseyColor === '#eab308') ? '#08124a' : '#ffffff';
+        ctx.font = '800 11.5px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(p.n.slice(0, 2).toUpperCase(), x, y + 1);
+        ctx.fillText(p.n.slice(0, 2).toUpperCase(), 0, 4);
+        ctx.restore();
 
         // C / VC Badge
         if (p.n === captain || p.n === viceCaptain) {
           const isC = p.n === captain;
           ctx.fillStyle = isC ? '#f5b942' : '#08124a';
           ctx.beginPath();
-          ctx.arc(x + 17, y - 16, 12, 0, Math.PI * 2);
+          ctx.arc(x + 19, y - 16, 12, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 2;
           ctx.stroke();
           ctx.fillStyle = isC ? '#1f1400' : '#ffffff';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.fillText(isC ? 'C' : 'VC', x + 17, y - 15.5);
+          ctx.font = '800 10.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isC ? 'C' : 'VC', x + 19, y - 15.5);
         }
 
         // Player name pill
@@ -254,28 +541,36 @@
         ctx.fillRect(x - pillW / 2, y + 20, pillW, 20);
         ctx.fillStyle = p.t === 'A' ? '#ffffff' : '#08124a';
         ctx.font = 'bold 11.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.fillText(p.n, x, y + 30.5);
 
         // Credit tag
-        ctx.fillStyle = 'rgba(0,0,0,0.68)';
+        ctx.fillStyle = 'rgba(0,0,0,0.72)';
         ctx.fillRect(x - 24, y + 41, 48, 14);
         ctx.fillStyle = '#fde68a';
-        ctx.font = '600 9.5px sans-serif';
+        ctx.font = '700 9.5px sans-serif';
         ctx.fillText(`${p.c} Cr`, x, y + 48.5);
       });
     });
 
+    // Permanent diagonal VICTORY FTM watermark baked into pitch pixels
+    drawDiagonalWatermark(ctx, w, h, pitchY, pitchY + pitchH);
+
     // Bottom footer bar
     ctx.fillStyle = '#060d35';
     ctx.fillRect(0, h - 46, w, 46);
+    ctx.fillStyle = '#e5243b';
+    ctx.fillRect(0, h - 46, w, 3);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     ctx.fillText(`C: ${captain} (2x)   •   VC: ${viceCaptain} (1.5x)`, 20, h - 22);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#f5b942';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('SAMPLE LINEUP', w - 20, h - 22);
+    ctx.font = '800 11.5px sans-serif';
+    ctx.fillText('VICTORY FTM', w - 20, h - 22);
 
     return canvas.toDataURL('image/jpeg', 0.84);
   };
@@ -666,10 +961,20 @@
           ? `<button type="button" class="btn btn-outline btn-sm" data-action="pay" data-id="${esc(team.id)}">Proof Sent</button>`
           : `<button type="button" class="btn btn-primary btn-sm" data-action="pay" data-id="${esc(team.id)}">Unlock ${formatINR(team.price)}</button>`;
 
+      const ko = splitKickoff(team.kickoff);
+      const cd = ko.targetMs ? formatCountdown(ko.targetMs) : null;
+      const topCdHtml = cd
+        ? `<span class="card-top-countdown ${cd.cls}" data-countdown-ms="${ko.targetMs}">⏱ ${cd.text}</span>`
+        : '';
+      const bodyCdHtml = cd
+        ? `<div class="card-countdown-row"><span class="countdown-pill ${cd.cls}" data-countdown-ms="${ko.targetMs}">⏱ ${cd.text === 'LIVE / CLOSED' ? cd.text : 'Starts in ' + cd.text}</span></div>`
+        : '';
+
       return `
         <article class="team-card" data-team-id="${esc(team.id)}">
           <div class="card-top-bar">
             <span class="badge-sport">${esc(team.sport)}</span>
+            ${topCdHtml}
             ${badgeHtml}
           </div>
           <div class="card-media ${unlocked ? '' : 'locked'}" data-action="${unlocked ? 'view' : 'pay'}" data-id="${esc(team.id)}">
@@ -690,7 +995,8 @@
               <span class="card-contest">${esc(team.contest)}</span>
             </div>
             <h3 class="card-title">${esc(team.match)}</h3>
-            <p class="card-kickoff">${esc(team.kickoff || 'Lineup updated before match')}</p>
+            <p class="card-kickoff">${esc(ko.label)}</p>
+            ${bodyCdHtml}
             ${team.note ? `<p class="card-note">${esc(team.note)}</p>` : ''}
             <div class="card-footer">
               ${priceHtml}
@@ -1001,7 +1307,7 @@
         }
         openLightbox(
           `${team.match} — ${team.contest}`,
-          `${team.league} • ${team.sport} • ${team.kickoff || ''}`,
+          `${team.league} • ${team.sport} • ${splitKickoff(team.kickoff).label}`,
           imgUrl,
           team.note || ''
         );
@@ -1186,24 +1492,46 @@
       else if (Number($('#team-price').value) === 0) $('#team-price').value = state.settings.defaultPrice || 99;
     });
 
-    // Team screenshot upload
-    $('#team-image-input').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      $('#team-image-status').textContent = 'Compressing screenshot...';
+    // Team screenshot upload with AUTOMATIC Victory FTM Unique Frame & Watermark
+    let rawUploadFile = null;
+    const processUploadedScreenshot = async () => {
+      if (!rawUploadFile) return;
+      $('#team-image-status').textContent = 'Applying Victory FTM unique style & watermark...';
       try {
-        pendingTeamImage = await compressImageFile(file, 800, 0.74);
+        pendingTeamImage = await brandTeamScreenshot(rawUploadFile, {
+          match: $('#team-match').value.trim() || 'MATCH PREVIEW',
+          league: $('#team-league').value.trim() || 'Victory FTM',
+          contest: $('#team-contest').value,
+          sport: $('#team-sport').value,
+          autoFrame: $('#opt-auto-frame')?.checked !== false,
+          maskApp: $('#opt-mask-app')?.checked !== false,
+          watermark: $('#opt-watermark')?.checked !== false
+        });
         $('#team-upload-preview').src = pendingTeamImage;
         $('#team-upload-preview-wrap').classList.remove('hidden');
-        $('#team-image-status').textContent = `Ready: ${file.name}`;
+        $('#team-image-status').textContent = `Ready (Branded): ${rawUploadFile.name}`;
       } catch {
         pendingTeamImage = '';
         $('#team-image-status').textContent = 'Could not read image. Try JPG or PNG screenshot.';
         toast('Image read nahi ho saki. JPG ya PNG screenshot try karo.', 'error');
       }
+    };
+
+    $('#team-image-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      rawUploadFile = file;
+      await processUploadedScreenshot();
     });
 
-    $('#cancel-edit-btn').addEventListener('click', resetTeamForm);
+    ['#opt-auto-frame', '#opt-mask-app', '#opt-watermark', '#team-match', '#team-league', '#team-sport', '#team-contest'].forEach(sel => {
+      const el = $(sel);
+      if (el) el.addEventListener('change', () => {
+        if (rawUploadFile) processUploadedScreenshot();
+      });
+    });
+
+    $('#cancel-edit-btn').addEventListener('click', () => { rawUploadFile = null; resetTeamForm(); });
 
     // Add / Edit Team Submit
     $('#team-form').addEventListener('submit', async (e) => {
@@ -1216,7 +1544,15 @@
       const contest = $('#team-contest').value;
       const tier = $('#team-tier').value;
       const price = tier === 'free' ? 0 : Math.max(1, Math.round(Number($('#team-price').value) || state.settings.defaultPrice || 99));
-      const kickoff = $('#team-kickoff').value.trim();
+      const dtVal = $('#team-kickoff-dt')?.value || '';
+      const labelVal = $('#team-kickoff').value.trim();
+      let kickoff = labelVal;
+      if (dtVal) {
+        const ms = new Date(dtVal).getTime();
+        if (!isNaN(ms)) {
+          kickoff = `${new Date(ms).toISOString()}|${labelVal || formatKickoffLabel(ms)}`;
+        }
+      }
       const note = $('#team-note').value.trim();
 
       if (!match || !league) {
@@ -1369,6 +1705,7 @@
         saveUnlocked();
         renderAll();
       } else if (action === 'edit') {
+        const ko = splitKickoff(team.kickoff);
         $('#team-edit-id').value = team.id;
         $('#team-match').value = team.match;
         $('#team-league').value = team.league;
@@ -1377,7 +1714,16 @@
         $('#team-tier').value = team.tier;
         $('#team-price').value = team.price;
         $('#team-price').disabled = team.tier === 'free';
-        $('#team-kickoff').value = team.kickoff || '';
+        $('#team-kickoff').value = ko.label === 'Lineup updated before kickoff' ? '' : ko.label;
+        if ($('#team-kickoff-dt')) {
+          if (ko.targetMs) {
+            const d = new Date(ko.targetMs);
+            const pad = (n) => String(n).padStart(2, '0');
+            $('#team-kickoff-dt').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          } else {
+            $('#team-kickoff-dt').value = '';
+          }
+        }
         $('#team-note').value = team.note || '';
         $('#team-upload-preview').src = team.image;
         $('#team-upload-preview-wrap').classList.remove('hidden');

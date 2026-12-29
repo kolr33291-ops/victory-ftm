@@ -1746,18 +1746,106 @@ button, input, select, textarea {
 }
 
 .card-media::after, .lightbox-frame::after {
-  content: "VICTORY FTM   •   VICTORY FTM";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-30deg);
-  font-family: var(--font-display);
-  font-size: 26px;
+  content: "";
+  display: none;
+}
+
+/* Live Kickoff Countdown Timer */
+.card-countdown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 3px;
-  color: rgba(255, 255, 255, 0.32);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  background: var(--navy-soft);
+  color: var(--navy);
+  border: 1px solid rgba(8, 18, 74, 0.14);
+}
+
+[data-theme="dark"] .countdown-pill {
+  color: #e2e8ff;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.countdown-pill.urgent {
+  background: rgba(229, 36, 59, 0.12);
+  color: var(--red);
+  border-color: rgba(229, 36, 59, 0.35);
+  animation: vftmPulse 1.4s ease-in-out infinite;
+}
+
+.countdown-pill.ended {
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+@keyframes vftmPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+.card-top-countdown {
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fde68a;
+  background: rgba(229, 36, 59, 0.25);
+  border: 1px solid rgba(245, 185, 66, 0.38);
+  padding: 2px 8px;
+  border-radius: 999px;
   white-space: nowrap;
-  pointer-events: none;
-  z-index: 5;
+}
+
+.card-top-countdown.urgent {
+  background: var(--red);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
+  animation: vftmPulse 1.2s ease-in-out infinite;
+}
+
+.card-top-countdown.ended {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.72);
+  border-color: transparent;
+}
+
+/* Auto-Brand Screenshot Toggles */
+.brand-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-chip input {
+  accent-color: var(--red);
+  width: 14px;
+  height: 14px;
+  margin: 0;
 }
